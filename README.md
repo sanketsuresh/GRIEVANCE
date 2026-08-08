@@ -1,5 +1,3 @@
-live link of the proejct    https://gri-jade.vercel.app/complaint
-
 
 # 🚀 Advanced Grievance Redressal Portal
 
