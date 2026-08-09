@@ -2,14 +2,19 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 export default function HomePage() {
   const [trackingId, setTrackingId] = useState('');
+  const [isTracking, setIsTracking] = useState(false);
+  const router = useRouter();
 
   const handleTrackComplaint = (e: React.FormEvent) => {
     e.preventDefault();
-    if (trackingId.trim()) {
-      window.location.href = `/track/${trackingId.trim()}`;
+    const id = trackingId.trim();
+    if (id && !isTracking) {
+      setIsTracking(true);
+      router.push(`/track/${encodeURIComponent(id)}`);
     }
   };
 
@@ -91,8 +96,8 @@ export default function HomePage() {
                   className="form-input text-center"
                   required
                 />
-                <button type="submit" className="btn-success w-full">
-                  Track Complaint
+                <button type="submit" disabled={isTracking} className="btn-success w-full disabled:cursor-not-allowed disabled:opacity-60">
+                  {isTracking ? 'Opening tracking…' : 'Track Complaint'}
                 </button>
               </form>
             </div>
@@ -145,6 +150,5 @@ export default function HomePage() {
     </div>
   );
 }
-
 
 

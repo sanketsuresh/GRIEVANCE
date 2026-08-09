@@ -10,7 +10,7 @@ export async function POST(request: NextRequest) {
     }
 
     const nlpService = NLPService.getInstance();
-    const analysis = nlpService.analyzeComplaint(description);
+    const analysis = await nlpService.classifyComplaint(description);
 
     return NextResponse.json({
       success: true,
@@ -18,6 +18,7 @@ export async function POST(request: NextRequest) {
         category: analysis.category || 'Other',
         department: analysis.suggestedDepartment || 'Other',
         priority: analysis.priority || 'Medium',
+        confidence: analysis.confidence,
       }
     });
   } catch (error) {

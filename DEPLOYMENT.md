@@ -18,7 +18,11 @@
    git push origin main
    ```
 
-2. **Ensure all dependencies are in package.json** (already done)
+2. **Use Node.js 20 or newer**. The repository includes `.nvmrc` and an `engines`
+   field so Vercel selects a compatible Node.js version.
+
+3. **Do not commit secrets**. Copy `.env.example` to `.env.local` for local work;
+   set the real values in Vercel for production.
 
 ## Step 2: Set Up MongoDB Atlas
 
@@ -45,20 +49,24 @@
    - Output Directory: `.next` (default)
    - Install Command: `npm install` (default)
 
-3. **Set Environment Variables**:
+3. **Set Environment Variables** using the variable names in `.env.example`:
    ```
-   MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/cpgrams
-   JWT_SECRET=your-super-secret-jwt-key-change-this
-   OPENAI_API_KEY=sk-your-openai-api-key
-   CLOUDINARY_CLOUD_NAME=your-cloud-name
-   CLOUDINARY_API_KEY=your-cloudinary-api-key
-   CLOUDINARY_API_SECRET=your-cloudinary-api-secret
-   SMTP_HOST=smtp.gmail.com
-   SMTP_PORT=587
-   SMTP_USER=your-email@gmail.com
-   SMTP_PASS=your-app-password
-   SMTP_FROM=Grievance Portal <noreply@grievance-portal.com>
+   MONGODB_URI
+   JWT_SECRET
+   OPENAI_API_KEY
+   OPENAI_CLASSIFIER_MODEL
+   CLOUDINARY_CLOUD_NAME
+   CLOUDINARY_API_KEY
+   CLOUDINARY_API_SECRET
+   SMTP_HOST
+   SMTP_PORT
+   SMTP_USER
+   SMTP_PASS
+   SMTP_FROM
    ```
+
+   Set each variable for Production, Preview, and Development as appropriate.
+   Do not paste secrets into source files or commit `.env.local`.
 
 4. **Deploy**:
    - Click "Deploy"
@@ -81,7 +89,7 @@
    vercel --prod
    ```
 
-4. **Set Environment Variables**:
+4. **Set Environment Variables** (repeat for each variable in `.env.example`):
    ```bash
    vercel env add MONGODB_URI
    vercel env add JWT_SECRET
@@ -99,10 +107,8 @@
 ## Step 4: Post-Deployment Setup
 
 1. **Create Admin User**:
-   - Access your deployed site
-   - Go to `/admin`
-   - Use default credentials: `admin` / `admin123`
-   - Or create a new admin user via MongoDB
+   - Run the admin setup script against the production MongoDB database.
+   - Use a unique, strong administrator password; never deploy default credentials.
 
 2. **Test Features**:
    - Test complaint filing
@@ -116,8 +122,9 @@
 |----------|-------------|----------|
 | `MONGODB_URI` | MongoDB connection string | ✅ Yes |
 | `JWT_SECRET` | Secret for JWT tokens | ✅ Yes |
-| `OPENAI_API_KEY` | OpenAI API key for AI features | ❌ No (fallback available) |
-| `CLOUDINARY_*` | Cloudinary credentials for file uploads | ❌ No (fallback available) |
+| `OPENAI_API_KEY` | OpenAI API key for AI features | ❌ No (local fallback available) |
+| `OPENAI_CLASSIFIER_MODEL` | OpenAI model used for complaint routing | ❌ No (`gpt-5-mini` default) |
+| `CLOUDINARY_*` | Cloudinary credentials for photo uploads | ❌ No (photo upload unavailable) |
 | `SMTP_*` | Email server credentials | ❌ No (fallback available) |
 
 ## Troubleshooting

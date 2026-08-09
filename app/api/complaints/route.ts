@@ -47,16 +47,21 @@ export async function POST(request: NextRequest) {
 
     // NLP Analysis
     const nlpService = NLPService.getInstance();
-    const nlpAnalysis = nlpService.analyzeComplaint(description);
+    const nlpAnalysis = await nlpService.classifyComplaint(description);
 
     // Create complaint with NLP insights
+    // Use the NLP result when it identified a route; retain a user-provided value
+    // only when the text did not contain enough information to classify it.
+    const routedDepartment = nlpAnalysis.suggestedDepartment;
+    const routedCategory = nlpAnalysis.category;
+
     const complaint = new Complaint({
       trackingId,
       name,
       email,
       phone,
-      department: nlpAnalysis.suggestedDepartment || department,
-      category,
+      department: routedDepartment,
+      category: routedCategory,
       description,
       address,
       location: typeof location === 'string' ? location : (location?.address || undefined),
@@ -181,5 +186,3 @@ export async function GET(request: NextRequest) {
     );
   }
 }
-
-

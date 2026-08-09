@@ -3,10 +3,11 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Camera, CheckCircle, FileText, Map, Mic, Zap } from 'lucide-react';
-import AIChatbot from '@/components/AIChatbot';
-import ConversationalComplaintFlow from '@/components/ConversationalComplaintFlow';
 
-type ComplaintType = 'text' | 'voice-image' | 'photo';
+import AIChatbot from '../../components/AIChatbot';
+import ConversationalComplaintFlow from '../../components/ConversationalComplaintFlow';
+
+type ComplaintType = 'text' | 'voice' | 'photo';
 
 export default function ComplaintPage() {
   const [complaintType, setComplaintType] = useState<ComplaintType | null>(null);
@@ -47,7 +48,7 @@ export default function ComplaintPage() {
           </div>
 
           <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
-            <ComplaintCard icon={<Mic className="h-8 w-8 text-blue-600" />} iconBackground="bg-blue-100" title="Voice & Image Complaint" description="Record your voice, take photos, and let AI analyze your issue automatically. Perfect for users who prefer speaking or have visual evidence." features={['Voice-to-text conversion', 'Photo upload with AI analysis', 'Automatic department routing', 'Location detection', 'Priority assessment']} buttonClass="bg-blue-600 hover:bg-blue-700" buttonText="Start Voice & Image Complaint" onClick={() => setComplaintType('voice-image')} />
+            <ComplaintCard icon={<Mic className="h-8 w-8 text-blue-600" />} iconBackground="bg-blue-100" title="Voice Complaint" description="Record your complaint and let AI turn it into a clear, structured grievance. Perfect for users who prefer speaking." features={['Voice-to-text conversion', 'AI department routing', 'Automatic category detection', 'Location detection', 'Priority assessment']} buttonClass="bg-blue-600 hover:bg-blue-700" buttonText="Start Voice Complaint" onClick={() => setComplaintType('voice')} />
             <ComplaintCard icon={<FileText className="h-8 w-8 text-green-600" />} iconBackground="bg-green-100" title="Text Complaint" description="Traditional complaint filing with a clear, guided question-by-question experience." features={['Simple conversation interface', 'AI department suggestion', 'Text-based description', 'Quick and straightforward', 'Works on all devices']} buttonClass="bg-green-600 hover:bg-green-700" buttonText="Start Text Complaint" onClick={() => setComplaintType('text')} />
             <ComplaintCard icon={<Camera className="h-8 w-8 text-purple-600" />} iconBackground="bg-purple-100" title="Photo-Only Complaint" description="Just take a photo of the issue and let AI analyze it. Perfect for visual problems like garbage and infrastructure issues." features={['Photo-based complaint', 'AI image analysis', 'Automatic issue detection', 'Location tagging', 'Instant department routing']} buttonClass="bg-purple-600 hover:bg-purple-700" buttonText="Start Photo Complaint" onClick={() => setComplaintType('photo')} />
           </div>

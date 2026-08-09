@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { formatDate, getStatusBadge } from '@/lib/utils';
+import { formatDate, getStatusBadge } from '../../../lib/utils';
 
 
 
