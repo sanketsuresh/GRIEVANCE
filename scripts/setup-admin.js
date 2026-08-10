@@ -1,14 +1,21 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 
-// Connect to MongoDB
-const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/cpgrams';
+const MONGODB_URI = process.env.MONGODB_URI;
+const ADMIN_USERNAME = process.env.ADMIN_USERNAME;
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL;
 
-mongoose.connect(MONGODB_URI)
-  .then(() => console.log('Connected to MongoDB'))
-  .catch(err => console.error('MongoDB connection error:', err));
+if (!MONGODB_URI) {
+  throw new Error('MONGODB_URI is required');
+}
 
-// Admin Schema
+if (!ADMIN_USERNAME || !ADMIN_PASSWORD || !ADMIN_EMAIL) {
+  throw new Error(
+    'ADMIN_USERNAME, ADMIN_PASSWORD and ADMIN_EMAIL are required'
+  );
+}
+
 const adminSchema = new mongoose.Schema({
   username: {
     type: String,
@@ -30,10 +37,9 @@ const adminSchema = new mongoose.Schema({
   },
 });
 
-// Hash password before saving
-adminSchema.pre('save', async function(next) {
+adminSchema.pre('save', async function (next) {
   if (!this.isModified('password')) return next();
-  
+
   try {
     const salt = await bcrypt.genSalt(10);
     this.password = await bcrypt.hash(this.password, salt);
@@ -45,37 +51,39 @@ adminSchema.pre('save', async function(next) {
 
 const Admin = mongoose.model('Admin', adminSchema);
 
-// Create default admin user
 async function createAdmin() {
   try {
-    // Check if admin already exists
-    const existingAdmin = await Admin.findOne({ username: 'admin' });
-    
+    await mongoose.connect(MONGODB_URI);
+
+    console.log('Connected to MongoDB');
+
+    const existingAdmin = await Admin.findOne({
+      username: ADMIN_USERNAME,
+    });
+
     if (existingAdmin) {
-      console.log('Admin user already exists');
+      console.log('Admin user already exists.');
+      console.log('No password was changed.');
       return;
     }
 
-    // Create new admin user
     const admin = new Admin({
-      username: 'admin',
-      password: 'admin123',
-      email: 'admin@grievance-portal.com',
+      username: ADMIN_USERNAME,
+      password: ADMIN_PASSWORD,
+      email: ADMIN_EMAIL,
     });
 
     await admin.save();
-    console.log('Admin user created successfully');
-    console.log('Username: admin');
-    console.log('Password: admin123');
-    
+
+    console.log('Admin user created successfully.');
+    console.log(`Username: ${ADMIN_USERNAME}`);
+    console.log('Password: [hidden]');
   } catch (error) {
     console.error('Error creating admin user:', error);
+    process.exitCode = 1;
   } finally {
-    mongoose.connection.close();
+    await mongoose.connection.close();
   }
 }
 
 createAdmin();
-
-
-

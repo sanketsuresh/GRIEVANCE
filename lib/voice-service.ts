@@ -33,20 +33,30 @@ export class VoiceService {
   }
 
   public async transcribeAudio(audioBuffer: Buffer): Promise<VoiceTranscription> {
-    try {
-      // For now, return a mock transcription since OpenAI API has type issues
-      // In production, you would use the actual OpenAI API
-      return {
-        text: 'Voice transcription would be processed here with valid OpenAI API key',
-        confidence: 0.8,
-        language: 'en',
-        duration: 0,
-      };
-    } catch (error) {
-      console.error('Voice transcription error:', error);
-      throw new Error('Failed to transcribe audio');
-    }
+  try {
+    const file = new File(
+  [new Uint8Array(audioBuffer)],
+  'voice.webm',
+  { type: 'audio/webm' }
+);
+
+    const transcription = await this.openai.audio.transcriptions.create({
+      file,
+      model: 'whisper-1',
+    });
+
+    return {
+      text: transcription.text,
+      confidence: 1,
+      language: 'en',
+      duration: 0,
+    };
+
+  } catch (error) {
+    console.error('Voice transcription error:', error);
+    throw new Error('Failed to transcribe audio');
   }
+}
 
   public async analyzeVoiceContent(text: string): Promise<VoiceAnalysis> {
     try {

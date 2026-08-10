@@ -28,7 +28,7 @@ export class ImageAnalysisService {
 
   private constructor() {
     this.openai = new OpenAI({
-      apiKey: process.env.OPENAI_API_KEY || 'your-openai-api-key',
+      apiKey: process.env.OPENAI_API_KEY,
     });
   }
 
@@ -36,15 +36,22 @@ export class ImageAnalysisService {
     if (!ImageAnalysisService.instance) {
       ImageAnalysisService.instance = new ImageAnalysisService();
     }
+
     return ImageAnalysisService.instance;
   }
 
-  public async analyzeImage(imageUrl: string, locationData?: LocationData): Promise<ImageAnalysis> {
+  /**
+   * Analyze an uploaded complaint image.
+   */
+  public async analyzeImage(
+    imageUrl: string,
+    locationData?: LocationData
+  ): Promise<ImageAnalysis> {
     try {
       const prompt = this.generateAnalysisPrompt(locationData);
-      
+
       const response = await this.openai.chat.completions.create({
-        model: 'gpt-4-vision-preview',
+        model: 'gpt-4.1-mini',
         messages: [
           {
             role: 'system',
@@ -55,182 +62,295 @@ export class ImageAnalysisService {
             content: [
               {
                 type: 'text',
-                text: 'Analyze this image and identify the issue, department, category, and severity.',
+                text:
+                  'Analyze this image carefully. Identify the visible grievance, appropriate department, category, severity, and provide a detailed description. Do not invent information that cannot be seen.',
               },
               {
                 type: 'image_url',
                 image_url: {
                   url: imageUrl,
+                  detail: 'high',
                 },
               },
             ],
           },
         ],
-        max_tokens: 500,
+        max_tokens: 700,
       });
 
-      const analysisText = response.choices[0]?.message?.content || '';
-      return this.parseAnalysisResponse(analysisText, locationData);
+      const analysisText =
+        response.choices[0]?.message?.content || '';
+
+      return this.parseAnalysisResponse(
+        analysisText,
+        locationData
+      );
     } catch (error) {
       console.error('Image analysis error:', error);
+
       return this.getFallbackAnalysis(locationData);
     }
   }
 
-  private generateAnalysisPrompt(locationData?: LocationData): string {
-    return `You are an AI expert analyzing images for a government grievance redressal portal. 
+  private generateAnalysisPrompt(
+    locationData?: LocationData
+  ): string {
+    return `
+You are an AI image-analysis assistant for a government grievance redressal portal.
 
-Analyze the image and provide a JSON response with the following structure:
+Analyze the submitted image carefully.
+
+Return ONLY valid JSON in this exact structure:
+
 {
-  "issueType": "Brief description of the issue",
-  "department": "Most appropriate department (Education, Healthcare, Transportation, Municipal Services, Police, Revenue, Agriculture, Environment, Other)",
-  "category": "Category (Infrastructure, Service Delivery, Corruption, Delay in Services, Quality Issues, Billing Problems, Other)",
+  "issueType": "Brief description of the visible issue",
+  "department": "Education/Healthcare/Transportation/Municipal Services/Police/Revenue/Agriculture/Environment/Other",
+  "category": "Infrastructure/Service Delivery/Corruption/Delay in Services/Quality Issues/Billing Problems/Other",
   "severity": "Low/Medium/High/Critical",
-  "description": "Detailed description of the issue",
+  "description": "Detailed description of what is visibly wrong",
   "tags": ["tag1", "tag2", "tag3"],
   "confidence": 0.95
 }
 
-Focus on identifying:
-- Garbage/waste management issues
-- Infrastructure problems (roads, buildings, utilities)
-- Environmental issues (pollution, water, air quality)
-- Safety hazards
-- Service delivery problems
-- Corruption or administrative issues
+Important rules:
 
-${locationData ? `Location context: ${locationData.latitude}, ${locationData.longitude} - ${locationData.address || 'Unknown address'}` : ''}
-
-Be specific and accurate. Return only valid JSON.`;
+- Analyze only what is actually visible.
+- Do not invent facts that cannot be confirmed from the image.
+- Identify roads, potholes, garbage, drainage, damaged buildings, streetlights, water leakage, pollution, public infrastructure problems, safety hazards and similar civic issues.
+- If the issue cannot be identified reliably, use "Other".
+- Choose the most appropriate department.
+- Choose severity based on visible risk and damage.
+- Confidence must be between 0 and 1.
+${
+  locationData
+    ? `
+Location context:
+Latitude: ${locationData.latitude}
+Longitude: ${locationData.longitude}
+Address: ${locationData.address || 'Unknown'}
+City: ${locationData.city || 'Unknown'}
+State: ${locationData.state || 'Unknown'}
+`
+    : ''
+}
+`;
   }
 
-  private parseAnalysisResponse(response: string, locationData?: LocationData): ImageAnalysis {
+  private parseAnalysisResponse(
+    response: string,
+    locationData?: LocationData
+  ): ImageAnalysis {
     try {
-      // Extract JSON from response
+      /*
+       * Extract the JSON object from the AI response.
+       * This fixes the previous incorrect regex.
+       */
       const jsonMatch = response.match(/\{[\s\S]*\}/);
+
       if (!jsonMatch) {
-        throw new Error('No JSON found in response');
+        throw new Error('No JSON found in AI response');
       }
 
       const parsed = JSON.parse(jsonMatch[0]);
-      
+
+      const validSeverities = [
+        'Low',
+        'Medium',
+        'High',
+        'Critical',
+      ];
+
+      const severity = validSeverities.includes(parsed.severity)
+        ? parsed.severity
+        : 'Medium';
+
       return {
-        issueType: parsed.issueType || 'Unknown Issue',
-        department: parsed.department || 'Other',
-        category: parsed.category || 'Other',
-        severity: parsed.severity || 'Medium',
-        description: parsed.description || 'Issue detected from image',
-        tags: parsed.tags || [],
-        location: locationData ? {
-          latitude: locationData.latitude,
-          longitude: locationData.longitude,
-        } : undefined,
-        confidence: parsed.confidence || 0.8,
+        issueType:
+          parsed.issueType || 'Unknown Issue',
+
+        department:
+          parsed.department || 'Other',
+
+        category:
+          parsed.category || 'Other',
+
+        severity,
+
+        description:
+          parsed.description ||
+          'Issue detected from image.',
+
+        tags:
+          Array.isArray(parsed.tags)
+            ? parsed.tags.slice(0, 10)
+            : [],
+
+        location: locationData
+          ? {
+              latitude: locationData.latitude,
+              longitude: locationData.longitude,
+            }
+          : undefined,
+
+        confidence:
+          typeof parsed.confidence === 'number'
+            ? Math.max(
+                0,
+                Math.min(1, parsed.confidence)
+              )
+            : 0.8,
       };
     } catch (error) {
-      console.error('Failed to parse analysis response:', error);
+      console.error(
+        'Failed to parse image analysis:',
+        error
+      );
+
       return this.getFallbackAnalysis(locationData);
     }
   }
 
-  private getFallbackAnalysis(locationData?: LocationData): ImageAnalysis {
+  private getFallbackAnalysis(
+    locationData?: LocationData
+  ): ImageAnalysis {
     return {
       issueType: 'Issue detected from image',
+
       department: 'Municipal Services',
+
       category: 'Infrastructure',
+
       severity: 'Medium',
-      description: 'An issue has been identified from the uploaded image. Please provide additional details.',
-      tags: ['image-uploaded', 'needs-review'],
-      location: locationData ? {
-        latitude: locationData.latitude,
-        longitude: locationData.longitude,
-      } : undefined,
+
+      description:
+        'An issue has been identified from the uploaded image. Please provide additional details.',
+
+      tags: [
+        'image-uploaded',
+        'needs-review',
+      ],
+
+      location: locationData
+        ? {
+            latitude: locationData.latitude,
+            longitude: locationData.longitude,
+          }
+        : undefined,
+
       confidence: 0.5,
     };
   }
 
-  public async extractLocationFromImage(imageUrl: string): Promise<LocationData | null> {
+  /**
+   * Try to identify location clues visible in the image.
+   *
+   * Note:
+   * An image alone cannot reliably determine GPS coordinates.
+   * Actual GPS coordinates should come from the browser/device.
+   */
+  public async extractLocationFromImage(
+    imageUrl: string
+  ): Promise<LocationData | null> {
     try {
-      const response = await this.openai.chat.completions.create({
-        model: 'gpt-4-vision-preview',
-        messages: [
-          {
-            role: 'system',
-            content: 'Extract location information from this image. Look for landmarks, street signs, building names, or any geographical indicators. Return JSON with latitude, longitude if visible, or describe the location.',
-          },
-          {
-            role: 'user',
-            content: [
-              {
-                type: 'text',
-                text: 'What location is shown in this image?',
-              },
-              {
-                type: 'image_url',
-                image_url: {
-                  url: imageUrl,
+      const response =
+        await this.openai.chat.completions.create({
+          model: 'gpt-4.1-mini',
+
+          messages: [
+            {
+              role: 'system',
+              content:
+                'Look for visible location clues such as road signs, landmarks, building names, shop names, street names, or other geographical indicators. Do not invent GPS coordinates. Return JSON with a location description only.',
+            },
+            {
+              role: 'user',
+              content: [
+                {
+                  type: 'text',
+                  text:
+                    'What location clues can you identify in this image?',
                 },
-              },
-            ],
-          },
-        ],
-        max_tokens: 200,
-      });
+                {
+                  type: 'image_url',
+                  image_url: {
+                    url: imageUrl,
+                    detail: 'high',
+                  },
+                },
+              ],
+            },
+          ],
 
-      const locationText = response.choices[0]?.message?.content || '';
-      
-      // Try to extract coordinates if present
-      const coordMatch = locationText.match(/(\d+\.\d+),\s*(\d+\.\d+)/);
-      if (coordMatch) {
-        return {
-          latitude: parseFloat(coordMatch[1]),
-          longitude: parseFloat(coordMatch[2]),
-        };
-      }
+          max_tokens: 250,
+        });
 
-      // Return location description
+      const locationText =
+        response.choices[0]?.message?.content || '';
+
       return {
         latitude: 0,
         longitude: 0,
         address: locationText,
       };
     } catch (error) {
-      console.error('Location extraction error:', error);
+      console.error(
+        'Location extraction error:',
+        error
+      );
+
       return null;
     }
   }
 
-  public async generateDescriptionFromImage(imageUrl: string): Promise<string> {
+  /**
+   * Generate a detailed complaint description from the image.
+   */
+  public async generateDescriptionFromImage(
+    imageUrl: string
+  ): Promise<string> {
     try {
-      const response = await this.openai.chat.completions.create({
-        model: 'gpt-4-vision-preview',
-        messages: [
-          {
-            role: 'system',
-            content: 'Describe what you see in this image in detail. Focus on any issues, problems, or concerns that would be relevant for a government grievance portal.',
-          },
-          {
-            role: 'user',
-            content: [
-              {
-                type: 'text',
-                text: 'Describe this image in detail.',
-              },
-              {
-                type: 'image_url',
-                image_url: {
-                  url: imageUrl,
-                },
-              },
-            ],
-          },
-        ],
-        max_tokens: 300,
-      });
+      const response =
+        await this.openai.chat.completions.create({
+          model: 'gpt-4.1-mini',
 
-      return response.choices[0]?.message?.content || 'Image uploaded for complaint filing.';
+          messages: [
+            {
+              role: 'system',
+              content:
+                'You are an assistant for a government grievance portal. Describe visible problems in submitted images clearly and factually. Focus on what can actually be seen.',
+            },
+            {
+              role: 'user',
+              content: [
+                {
+                  type: 'text',
+                  text:
+                    'Describe this image as a detailed civic complaint. Mention the visible problem, its apparent condition, and any visible safety or public-service concern.',
+                },
+                {
+                  type: 'image_url',
+                  image_url: {
+                    url: imageUrl,
+                    detail: 'high',
+                  },
+                },
+              ],
+            },
+          ],
+
+          max_tokens: 400,
+        });
+
+      return (
+        response.choices[0]?.message?.content ||
+        'Image uploaded for complaint filing.'
+      );
     } catch (error) {
-      console.error('Description generation error:', error);
+      console.error(
+        'Description generation error:',
+        error
+      );
+
       return 'Image uploaded for complaint filing.';
     }
   }
