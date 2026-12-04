@@ -5,6 +5,12 @@
   "installCommand": "npm install",
   "devCommand": "npm run dev",
   "regions": ["bom1"],
+  "crons": [
+    {
+      "path": "/api/health",
+      "schedule": "0 0 * * 0"
+    }
+  ],
   "functions": {
     "app/api/**/*.ts": {
       "maxDuration": 30
