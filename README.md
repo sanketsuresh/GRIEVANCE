@@ -1,4 +1,4 @@
-
+.
 # 🚀 Advanced Grievance Redressal Portal
 
 A cutting-edge, AI-powered grievance redressal portal built with Next.js, Tailwind CSS, and MongoDB. This advanced system incorporates NLP analysis, AI chatbot support, image uploads, and comprehensive analytics to provide a superior user experience.
