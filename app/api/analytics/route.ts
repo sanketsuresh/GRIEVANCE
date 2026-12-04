@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import Complaint from '@/models/Complaint';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET(request: NextRequest) {
   try {
     await connectDB();
@@ -14,22 +16,24 @@ export async function GET(request: NextRequest) {
     daysAgo.setDate(daysAgo.getDate() - parseInt(period));
 
     // Build filter
-    const filter: any = {
-      dateFiled: { $gte: daysAgo }
+    const filter: Record<string, unknown> = {
+      createdAt: { $gte: daysAgo }
     };
     if (department) filter.department = department;
 
     // Get basic statistics
     const totalComplaints = await Complaint.countDocuments(filter);
     const pendingComplaints = await Complaint.countDocuments({ ...filter, status: 'Pending' });
-    const inProgressComplaints = await Complaint.countDocuments({ ...filter, status: 'In Progress' });
+    const inProgressComplaints = await Complaint.countDocuments({
+      ...filter,
+      status: { $in: ['In Progress', 'Escalated'] },
+    });
     const resolvedComplaints = await Complaint.countDocuments({ ...filter, status: 'Resolved' });
-    const escalatedComplaints = await Complaint.countDocuments({ ...filter, status: 'Escalated' });
 
     // Get priority distribution
     const priorityStats = await Complaint.aggregate([
       { $match: filter },
-      { $group: { _id: '$priority', count: { $sum: 1 } } }
+      { $group: { _id: '$priorityLevel', count: { $sum: 1 } } }
     ]);
 
     // Get department distribution
@@ -65,9 +69,7 @@ export async function GET(request: NextRequest) {
       { $match: filter },
       {
         $group: {
-          _id: {
-            $dateToString: { format: '%Y-%m-%d', date: '$dateFiled' }
-          },
+          _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
           count: { $sum: 1 }
         }
       },
@@ -89,7 +91,6 @@ export async function GET(request: NextRequest) {
           pending: pendingComplaints,
           inProgress: inProgressComplaints,
           resolved: resolvedComplaints,
-          escalated: escalatedComplaints,
         },
         priorityDistribution: priorityStats,
         departmentDistribution: departmentStats,

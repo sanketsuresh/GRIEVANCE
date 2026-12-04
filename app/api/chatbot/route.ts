@@ -1,31 +1,35 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ChatbotService } from '@/lib/chatbot-service';
 
+export const dynamic = 'force-dynamic';
+
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { message, sessionId, userId } = body;
+    const message = typeof body.message === 'string' ? body.message.trim() : '';
+    const sessionId =
+      typeof body.sessionId === 'string' ? body.sessionId.trim() : '';
 
-    if (!message || !sessionId) {
+    if (!message || !sessionId || message.length > 2000 || sessionId.length > 100) {
       return NextResponse.json(
-        { error: 'Message and sessionId are required' },
+        { error: 'Message and a valid sessionId are required' },
         { status: 400 }
       );
     }
 
     const chatbotService = ChatbotService.getInstance();
-    const response = await chatbotService.processMessage(sessionId, message, userId);
+    const response = await chatbotService.processMessage(sessionId, message);
 
     return NextResponse.json({
       success: true,
       response,
       sessionId,
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Chatbot error:', error);
     return NextResponse.json(
-      { error: 'Failed to process message' },
-      { status: 500 }
+      { error: 'Unable to process the chat request. Please try again.' },
+      { status: 503 }
     );
   }
 }
@@ -49,7 +53,7 @@ export async function GET(request: NextRequest) {
       success: true,
       history,
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Chatbot history error:', error);
     return NextResponse.json(
       { error: 'Failed to get chat history' },

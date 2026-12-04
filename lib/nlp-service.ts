@@ -2,15 +2,14 @@ import nlp from 'compromise';
 import OpenAI from 'openai';
 
 type Department =
-  | 'Education'
+  | 'Water Supply'
+  | 'Electricity'
+  | 'Roads & Public Works'
+  | 'Sanitation'
+  | 'Public Safety'
   | 'Healthcare'
-  | 'Transportation'
-  | 'Municipal Services'
-  | 'Police'
-  | 'Revenue'
-  | 'Agriculture'
-  | 'Environment'
-  | 'Other';
+  | 'Transport'
+  | 'General Civic Services';
 
 type Category =
   | 'Infrastructure'
@@ -30,15 +29,14 @@ type Rule = {
 };
 
 const DEPARTMENTS: Department[] = [
-  'Education',
+  'Water Supply',
+  'Electricity',
+  'Roads & Public Works',
+  'Sanitation',
+  'Public Safety',
   'Healthcare',
-  'Transportation',
-  'Municipal Services',
-  'Police',
-  'Revenue',
-  'Agriculture',
-  'Environment',
-  'Other',
+  'Transport',
+  'General Civic Services',
 ];
 
 const CATEGORIES: Category[] = [
@@ -60,11 +58,12 @@ const CATEGORIES: Category[] = [
  */
 const departmentRules: Rule[] = [
   {
-    label: 'Police',
-    weight: 1,
+    label: 'Public Safety',
+    weight: 2,
     terms: [
       'police',
       'crime',
+      'public safety',
       'theft',
       'stolen',
       'robbery',
@@ -82,12 +81,17 @@ const departmentRules: Rule[] = [
       'domestic violence',
       'missing person',
       'safety incident',
+      'unsafe area',
+      'exposed live wire',
+      'electric shock',
+      'electrocution',
+      'animal attack',
     ],
   },
 
   {
     label: 'Healthcare',
-    weight: 1,
+    weight: 2,
     terms: [
       'hospital',
       'clinic',
@@ -105,11 +109,19 @@ const departmentRules: Rule[] = [
       'diagnosis',
       'health department',
       'medical treatment',
+      'public hospital',
+      'government hospital',
+      'primary health centre',
+      'primary health center',
+      'health facility',
+      'vaccination',
+      'medicine shortage',
+      'medical negligence',
     ],
   },
 
   {
-    label: 'Education',
+    label: 'General Civic Services',
     weight: 1,
     terms: [
       'school',
@@ -131,65 +143,138 @@ const departmentRules: Rule[] = [
   },
 
   {
-    label: 'Transportation',
-    weight: 1,
+    label: 'Roads & Public Works',
+    weight: 2,
     terms: [
       'road',
+      'highway',
+      'roadway',
       'pothole',
+      'road crack',
+      'crater',
       'traffic',
-      'bus',
-      'train',
-      'metro',
-      'vehicle',
-      'transport',
-      'public transport',
       'street light',
       'streetlight',
+      'street lamp',
+      'street lighting',
       'footpath',
       'footpath damage',
+      'sidewalk',
+      'pavement',
       'bridge',
+      'flyover',
+      'culvert',
       'parking',
       'road damage',
       'broken road',
       'traffic signal',
-      'bus stop',
-      'railway',
-      'railway station',
+      'speed breaker',
+      'speed bump',
+      'road construction',
     ],
   },
 
   {
-    label: 'Municipal Services',
-    weight: 1,
+    label: 'Water Supply',
+    weight: 2,
     terms: [
       'water supply',
       'drinking water',
       'water connection',
       'water leakage',
       'water leak',
+      'leaking water pipe',
+      'water pipe',
+      'water shortage',
+      'no water',
+      'water cut',
+      'water outage',
+      'water pipeline',
+      'contaminated water',
+      'tap water',
+      'low water pressure',
+      'water tanker',
+      'water bill',
+    ],
+  },
+
+  {
+    label: 'Electricity',
+    weight: 2,
+    terms: [
+      'electricity',
+      'electric supply',
+      'electric bill',
+      'electricity bill',
+      'electricity outage',
+      'no electricity',
+      'power outage',
+      'power cut',
+      'no power',
+      'blackout',
+      'transformer',
+      'electric meter',
+      'electric pole',
+      'electrical wire',
+      'power line',
+      'voltage',
+    ],
+  },
+
+  {
+    label: 'Transport',
+    weight: 2,
+    terms: [
+      'bus',
+      'train',
+      'metro',
+      'vehicle',
+      'transport',
+      'public transport',
+      'bus stop',
+      'bus route',
+      'bus service',
+      'railway',
+      'railway station',
+      'transit',
+      'public bus',
+      'metro station',
+      'train service',
+    ],
+  },
+
+  {
+    label: 'Sanitation',
+    weight: 2,
+    terms: [
       'drain',
       'drainage',
       'sewage',
       'sewer',
       'sewerage',
       'garbage',
+      'trash',
+      'rubbish',
+      'litter',
       'garbage collection',
+      'garbage pickup',
       'waste collection',
       'solid waste',
       'waste management',
       'sanitation',
-      'municipal',
-      'municipality',
       'stray dog',
-      'streetlight maintenance',
-      'local streetlight',
       'public toilet',
-      'local civic',
+      'public restroom',
+      'blocked drain',
+      'overflowing drain',
+      'septic tank',
+      'mosquito breeding',
+      'stagnant water',
     ],
   },
 
   {
-    label: 'Revenue',
+    label: 'General Civic Services',
     weight: 1,
     terms: [
       'property tax',
@@ -213,11 +298,15 @@ const departmentRules: Rule[] = [
       'revenue',
       'property document',
       'land document',
+      'trade license',
+      'birth certificate',
+      'death certificate',
+      'government scheme',
     ],
   },
 
   {
-    label: 'Agriculture',
+    label: 'General Civic Services',
     weight: 1,
     terms: [
       'farmer',
@@ -240,7 +329,7 @@ const departmentRules: Rule[] = [
   },
 
   {
-    label: 'Environment',
+    label: 'General Civic Services',
     weight: 1,
     terms: [
       'pollution',
@@ -321,6 +410,16 @@ const categoryRules: Rule[] = [
       'incorrect charge',
       'payment problem',
       'payment issue',
+      'electric bill',
+      'electricity bill',
+      'water bill',
+      'utility bill',
+      'incorrect bill amount',
+      'incorrect amount',
+      'wrong amount',
+      'amount is incorrect',
+      'incorrect electric bill',
+      'incorrect electricity bill',
       'refund',
       'fee charged',
       'invoice',
@@ -338,6 +437,7 @@ const categoryRules: Rule[] = [
     weight: 1,
     terms: [
       'pothole',
+      'potholes',
       'road damage',
       'broken road',
       'damaged road',
@@ -348,6 +448,9 @@ const categoryRules: Rule[] = [
       'sewer damage',
       'street light',
       'streetlight',
+      'street lamp',
+      'sidewalk',
+      'pavement',
       'broken streetlight',
       'bridge',
       'footpath',
@@ -356,12 +459,18 @@ const categoryRules: Rule[] = [
       'damaged building',
       'water leakage',
       'water leak',
+      'leaking pipe',
+      'water pipeline damage',
       'electricity pole',
       'broken pole',
       'traffic signal',
       'broken signal',
       'public infrastructure',
       'infrastructure damage',
+      'road crack',
+      'bridge damage',
+      'broken footpath',
+      'damaged sidewalk',
     ],
   },
 
@@ -383,6 +492,11 @@ const categoryRules: Rule[] = [
       'substandard',
       'contaminated',
       'bad material',
+      'contaminated water',
+      'unsafe water',
+      'unsafe food',
+      'poor construction',
+      'poor workmanship',
     ],
   },
 
@@ -405,6 +519,26 @@ const categoryRules: Rule[] = [
       'office refused',
       'staff refused',
       'government service',
+      'no water',
+      'water supply stopped',
+      'water supply has stopped',
+      'water supply has been stopped',
+      'water supply cut',
+      'water outage',
+      'water not available',
+      'no electricity',
+      'power outage',
+      'power cut',
+      'electricity supply stopped',
+      'garbage not collected',
+      'garbage has not been collected',
+      'waste not collected',
+      'waste has not been collected',
+      'not been collected',
+      'missed garbage collection',
+      'service interruption',
+      'supply interruption',
+      'service unavailable',
     ],
   },
 ];
@@ -470,10 +604,36 @@ function normalize(text: string): string {
 }
 
 function containsTerm(text: string, term: string): boolean {
-  const normalizedText = ` ${normalize(text)} `;
-  const normalizedTerm = ` ${normalize(term)} `;
+  const words = normalize(text).split(' ');
+  const phrase = normalize(term).split(' ');
 
-  return normalizedText.includes(normalizedTerm);
+  for (let start = 0; start <= words.length - phrase.length; start += 1) {
+    if (
+      phrase.every((word, index) =>
+        matchesInflection(words[start + index], word)
+      )
+    ) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function matchesInflection(word: string, term: string): boolean {
+  if (word === term) return true;
+
+  const variants = [term + 's', term + 'es', term + 'ed'];
+  if (term.endsWith('y')) {
+    variants.push(`${term.slice(0, -1)}ies`, `${term.slice(0, -1)}ied`);
+  }
+  if (term.endsWith('e')) {
+    variants.push(`${term.slice(0, -1)}ing`);
+  } else {
+    variants.push(`${term}ing`);
+  }
+
+  return variants.includes(word);
 }
 
 function tokenize(text: string): string[] {
@@ -488,35 +648,43 @@ function scoreRules(
   score: number;
   matched: string[];
 } {
+  const scores = new Map<string, { score: number; matched: Set<string> }>();
+
+  for (const rule of rules) {
+    const matched = Array.from(
+      new Set(rule.terms.filter((term) => containsTerm(text, term)))
+    );
+    if (!matched.length) continue;
+
+    const score = matched.reduce((total, term) => {
+      const words = normalize(term).split(' ').length;
+      return total + (words >= 3 ? 5 : words === 2 ? 3 : 1) * rule.weight;
+    }, 0);
+
+    const current = scores.get(rule.label) ?? {
+      score: 0,
+      matched: new Set<string>(),
+    };
+    current.score += score;
+    matched.forEach((term) => current.matched.add(term));
+    scores.set(rule.label, current);
+  }
+
   let best = {
     label: 'Other',
     score: 0,
     matched: [] as string[],
   };
 
-  for (const rule of rules) {
-    const matched = rule.terms.filter((term) =>
-      containsTerm(text, term)
-    );
-
-    /*
-     * Multi-word phrases are stronger evidence than
-     * single generic words.
-     */
-    const score = matched.reduce((total, term) => {
-      const words = normalize(term).split(' ').length;
-
-      if (words >= 3) return total + 5;
-      if (words === 2) return total + 3;
-
-      return total + 1;
-    }, 0);
-
-    if (score > best.score) {
+  for (const [label, result] of scores) {
+    if (
+      result.score > best.score ||
+      (result.score === best.score && result.matched.size > best.matched.length)
+    ) {
       best = {
-        label: rule.label,
-        score,
-        matched,
+        label,
+        score: result.score,
+        matched: Array.from(result.matched),
       };
     }
   }
@@ -533,7 +701,7 @@ function isCategory(value: string): value is Category {
 }
 
 export interface NLPAnalysis {
-  sentiment: 'positive' | 'negative' | 'neutral';
+  sentiment: 'Positive' | 'Neutral' | 'Negative' | 'Urgent';
   keywords: string[];
   urgency: number;
   complexity: number;
@@ -541,6 +709,8 @@ export interface NLPAnalysis {
   suggestedDepartment: Department;
   category: Category;
   priority: Priority;
+  priorityScore: number;
+  expectedSla: string;
   confidence: number;
   reason?: string;
 }
@@ -548,16 +718,16 @@ export interface NLPAnalysis {
 type AIClassification = {
   department?: string;
   category?: string;
+  sentiment?: string;
+  keywords?: unknown;
+  priorityScore?: number;
+  priorityLevel?: string;
   confidence?: number;
   reason?: string;
 };
 
 export class NLPService {
   private static instance: NLPService;
-
-  private readonly openai = new OpenAI({
-    apiKey: process.env.OPENAI_API_KEY,
-  });
 
   public static getInstance(): NLPService {
     if (!NLPService.instance) {
@@ -584,312 +754,113 @@ export class NLPService {
     }
 
     const localAnalysis = this.analyzeComplaint(cleanText);
+    const apiKey = process.env.OPENAI_API_KEY;
+
+    if (!apiKey) {
+      return {
+        ...localAnalysis,
+        reason: 'OpenAI is not configured. Analysis was generated using local rules.',
+      };
+    }
 
     try {
-      const response =
-        await this.openai.chat.completions.create({
-          model:
-            process.env.OPENAI_CLASSIFIER_MODEL ||
-            'gpt-5-mini',
-
-          temperature: 0,
-
-          response_format: {
-            type: 'json_object',
+      const openai = new OpenAI({
+        apiKey,
+        ...(process.env.OPENAI_BASE_URL
+          ? { baseURL: process.env.OPENAI_BASE_URL }
+          : {}),
+      });
+      const response = await openai.chat.completions.create({
+        model:
+          process.env.OPENAI_MODEL ||
+          process.env.OPENAI_CLASSIFIER_MODEL ||
+          'gpt-4o-mini',
+        temperature: 0,
+        response_format: { type: 'json_object' },
+        messages: [
+          {
+            role: 'system',
+            content: `Classify the primary issue in this civic complaint. Return only JSON with:
+{"department": one of ${JSON.stringify(DEPARTMENTS)}, "category": one of ${JSON.stringify(CATEGORIES)}, "sentiment": "Positive"|"Neutral"|"Negative"|"Urgent", "keywords": 3-5 concise strings, "priorityScore": integer 1-100, "priorityLevel": "Low"|"Medium"|"High"|"Critical", "confidence": number 0-1, "reason": short string}.
+Use Urgent only for immediate safety/health risks. Align priorityLevel with priorityScore: 1-25 Low, 26-50 Medium, 51-75 High, 76-100 Critical. Do not invent facts.`,
           },
-
-          messages: [
-            {
-              role: 'system',
-
-              content: `
-You are a highly precise classification engine for a government grievance redressal portal.
-
-Your task is to identify the PRIMARY issue in the citizen's complaint.
-
-Do NOT classify based only on individual keywords.
-Understand the complete meaning and determine which department is responsible for resolving the PRIMARY problem.
-
-========================
-ALLOWED DEPARTMENTS
-========================
-
-1. Education
-2. Healthcare
-3. Transportation
-4. Municipal Services
-5. Police
-6. Revenue
-7. Agriculture
-8. Environment
-9. Other
-
-========================
-DEPARTMENT RULES
-========================
-
-Education:
-Schools, colleges, universities, teachers, students, examinations, admissions, scholarships, classrooms and educational facilities.
-
-Healthcare:
-Hospitals, clinics, doctors, nurses, medicines, ambulances, patients, treatment and healthcare services.
-
-Transportation:
-Roads, potholes, traffic, buses, trains, metro, public transport, bridges, parking, footpaths and traffic signals.
-
-Municipal Services:
-Garbage collection, waste management, drainage, sewage, sewerage, water supply, sanitation, local streetlights and local civic services.
-
-Police:
-Crime, theft, assault, threats, harassment, violence, cybercrime, law-and-order and safety incidents.
-
-Revenue:
-Property tax, land records, property registration, government certificates, government payments, refunds and revenue-related matters.
-
-Agriculture:
-Farmers, crops, irrigation, seeds, fertilizer, livestock, farming, crop damage and agricultural schemes.
-
-Environment:
-Air pollution, water pollution, environmental damage, illegal dumping, deforestation, tree cutting, rivers, lakes, chemical waste and environmental protection.
-
-Other:
-Use only when the complaint genuinely does not fit the listed departments.
-
-========================
-ALLOWED CATEGORIES
-========================
-
-1. Infrastructure
-2. Service Delivery
-3. Corruption
-4. Delay in Services
-5. Quality Issues
-6. Billing Problems
-7. Other
-
-========================
-CATEGORY RULES
-========================
-
-Infrastructure:
-A physical public asset is damaged, broken, blocked, unsafe or requires repair.
-
-Examples:
-potholes, broken roads, damaged bridges, blocked drains, broken streetlights, damaged buildings, leaking public water lines.
-
-Service Delivery:
-A government service, office, employee or facility failed, refused, became unavailable, or behaved improperly.
-
-Examples:
-service refused, staff refused to help, government service unavailable.
-
-Corruption:
-Bribe, bribery, illegal payment, extortion, kickback or misuse of authority for money.
-
-Delay in Services:
-A government application, service, repair, benefit, certificate, payment or official action is delayed or pending.
-
-Quality Issues:
-The delivered service, material, water, medicine, food, construction work or public service is poor, defective, dirty, unsafe or below the expected standard.
-
-Billing Problems:
-Wrong bill, incorrect amount, overcharging, wrong tax, wrong fee, payment problem, meter reading problem or refund issue.
-
-Other:
-Use only when none of the categories reasonably applies.
-
-========================
-IMPORTANT CLASSIFICATION RULES
-========================
-
-1. Identify the PRIMARY problem.
-
-2. Choose the department that is responsible for solving the problem, not merely a department mentioned in the text.
-
-3. Do not classify based on one isolated keyword.
-
-4. Multi-word phrases are stronger evidence than generic words.
-
-5. If a complaint says:
-   "There is a pothole near the hospital"
-   the department is Transportation, NOT Healthcare.
-
-6. If a complaint says:
-   "Garbage is not collected near the school"
-   the department is Municipal Services, NOT Education.
-
-7. If a complaint says:
-   "The hospital is refusing to provide treatment"
-   the department is Healthcare.
-
-8. If a complaint says:
-   "The hospital charged me the wrong amount"
-   the department is Healthcare and the category is Billing Problems.
-
-9. If a complaint says:
-   "The road repair has been pending for six months"
-   the department is Transportation and the category is Delay in Services.
-
-10. If a complaint contains both a physical problem and a delay, determine which is the PRIMARY grievance.
-
-11. Do not invent information that is not present in the complaint.
-
-12. Never return a department or category outside the allowed lists.
-
-13. Use "Other" only when there is genuinely insufficient evidence.
-
-========================
-OUTPUT
-========================
-
-Return ONLY valid JSON.
-
-Use exactly this structure:
-
-{
-  "department": "one allowed department",
-  "category": "one allowed category",
-  "confidence": 0.0,
-  "reason": "short explanation based only on the complaint"
-}
-
-Confidence must be a number between 0 and 1.
-
-Confidence guidance:
-
-0.90 - 1.00:
-Very clear complaint with strong evidence.
-
-0.75 - 0.89:
-Clear complaint with minor ambiguity.
-
-0.60 - 0.74:
-Some ambiguity but reasonable classification.
-
-Below 0.60:
-Insufficient or ambiguous information.
-
-Do not automatically use 0.95.
-The confidence must reflect the actual clarity of the complaint.
-`,
-            },
-
-            {
-              role: 'user',
-              content: cleanText,
-            },
-          ],
-        });
+          { role: 'user', content: cleanText },
+        ],
+      });
 
       const raw =
         response.choices[0]?.message?.content || '{}';
 
       const parsed = JSON.parse(raw) as AIClassification;
 
-      /*
-       * Validate the AI response.
-       */
       if (
         !parsed.department ||
         !isDepartment(parsed.department) ||
         !parsed.category ||
-        !isCategory(parsed.category)
+        !isCategory(parsed.category) ||
+        !isSentiment(parsed.sentiment) ||
+        !Array.isArray(parsed.keywords) ||
+        !Number.isFinite(parsed.priorityScore) ||
+        !isPriority(parsed.priorityLevel)
       ) {
-        throw new Error(
-          'AI returned an invalid department or category'
-        );
+        throw new Error('AI returned an invalid complaint analysis');
       }
 
-      /*
-       * Validate confidence.
-       */
-      const aiConfidence =
+      const keywords = Array.from(
+        new Set(
+          parsed.keywords
+            .filter((keyword): keyword is string => typeof keyword === 'string')
+            .map((keyword) => keyword.trim())
+            .filter(Boolean)
+        )
+      ).slice(0, 5);
+      if (keywords.length < 3) {
+        throw new Error('AI returned fewer than three complaint keywords');
+      }
+
+      const modelPriorityScore = Math.max(
+        1,
+        Math.min(100, Math.round(parsed.priorityScore as number))
+      );
+      const priorityScore = Math.max(
+        modelPriorityScore,
+        localAnalysis.priorityScore
+      );
+      const suggestedDepartment =
+        parsed.department === 'General Civic Services' &&
+        localAnalysis.suggestedDepartment !== 'General Civic Services'
+          ? localAnalysis.suggestedDepartment
+          : parsed.department;
+      const category =
+        parsed.category === 'Other' && localAnalysis.category !== 'Other'
+          ? localAnalysis.category
+          : parsed.category;
+      const confidence =
         typeof parsed.confidence === 'number'
-          ? Math.max(
-              0,
-              Math.min(1, parsed.confidence)
-            )
+          ? Math.max(0, Math.min(1, parsed.confidence))
           : 0.7;
 
-      /*
-       * Compare AI decision with local evidence.
-       *
-       * If both agree, confidence increases slightly.
-       * If they disagree, we do NOT blindly override AI.
-       */
-      const departmentAgrees =
-        localAnalysis.suggestedDepartment ===
-        parsed.department;
-
-      const categoryAgrees =
-        localAnalysis.category === parsed.category;
-
-      let finalConfidence = aiConfidence;
-
-      if (departmentAgrees && categoryAgrees) {
-        finalConfidence = Math.min(
-          0.99,
-          aiConfidence + 0.04
-        );
-      } else if (
-        localAnalysis.suggestedDepartment !== 'Other' &&
-        localAnalysis.category !== 'Other'
-      ) {
-        /*
-         * There is disagreement between independent
-         * signals, so reduce confidence instead of
-         * pretending the result is certain.
-         */
-        finalConfidence = Math.max(
-          0.55,
-          aiConfidence - 0.08
-        );
-      }
-
-      const reason =
-        parsed.reason ||
-        `AI classified the complaint as ${parsed.department} / ${parsed.category}.`;
-
       return {
         ...localAnalysis,
-
-        suggestedDepartment:
-          parsed.department,
-
-        category:
-          parsed.category,
-
-        confidence:
-          Number(finalConfidence.toFixed(2)),
-
-        reason,
-
-        tags: Array.from(
-          new Set([
-            ...localAnalysis.tags,
-            parsed.department,
-            parsed.category,
-          ])
-        ).slice(0, 10),
+        suggestedDepartment,
+        category,
+        sentiment:
+          localAnalysis.sentiment === 'Urgent'
+            ? 'Urgent'
+            : parsed.sentiment,
+        keywords,
+        priorityScore,
+        priority: priorityFromScore(priorityScore),
+        expectedSla: expectedSlaFromPriority(priorityFromScore(priorityScore)),
+        confidence: Number(confidence.toFixed(2)),
+        reason: parsed.reason || `AI classified this as ${parsed.category}.`,
+        tags: keywords,
       };
     } catch (error) {
-      console.error(
-        'AI complaint classification failed:',
-        error
-      );
-
-      /*
-       * If AI is unavailable, use local rule-based
-       * classification instead of inventing a department.
-       */
+      console.error('AI complaint classification failed; using local rules:', error);
       return {
         ...localAnalysis,
-
-        confidence:
-          localAnalysis.confidence,
-
-        reason:
-          'AI classification was unavailable. The result was generated using local complaint classification rules.',
+        reason: 'AI analysis was unavailable. The result was generated using local complaint classification rules.',
       };
     }
   }
@@ -908,8 +879,7 @@ The confidence must reflect the actual clarity of the complaint.
     const category =
       scoreRules(cleanText, categoryRules);
 
-    const sentiment =
-      this.analyzeSentiment(cleanText);
+    const sentiment = this.analyzeSentiment(cleanText);
 
     const urgency =
       this.analyzeUrgency(cleanText);
@@ -917,15 +887,29 @@ The confidence must reflect the actual clarity of the complaint.
     const complexity =
       this.analyzeComplexity(cleanText);
 
-    const priority =
-      this.calculatePriority(
-        urgency,
-        complexity,
-        sentiment
-      );
+    const priorityScore = localPriorityScore(
+      urgency,
+      complexity,
+      sentiment,
+      cleanText
+    );
+    const priority = priorityFromScore(priorityScore);
 
-    const keywords =
-      this.extractKeywords(cleanText);
+    const suggestedDepartment =
+      department.score > 0 ? department.label as Department : 'General Civic Services';
+    const keywords = Array.from(
+      new Set([
+        ...this.extractKeywords(cleanText),
+        ...department.matched,
+        ...category.matched,
+        suggestedDepartment,
+        category.label,
+      ])
+    ).slice(0, 5);
+    for (const fallbackKeyword of ['civic service', 'public concern', 'local issue']) {
+      if (keywords.length >= 3) break;
+      keywords.push(fallbackKeyword);
+    }
 
     const tags = Array.from(
       new Set([
@@ -972,12 +956,14 @@ The confidence must reflect the actual clarity of the complaint.
       tags,
 
       suggestedDepartment:
-        department.label as Department,
+        suggestedDepartment,
 
       category:
         category.label as Category,
 
       priority,
+      priorityScore,
+      expectedSla: expectedSlaFromPriority(priority),
 
       confidence,
     };
@@ -985,14 +971,16 @@ The confidence must reflect the actual clarity of the complaint.
 
   private getEmptyAnalysis(): NLPAnalysis {
     return {
-      sentiment: 'neutral',
+      sentiment: 'Neutral',
       keywords: [],
       urgency: 1,
       complexity: 1,
       tags: [],
-      suggestedDepartment: 'Other',
+      suggestedDepartment: 'General Civic Services',
       category: 'Other',
       priority: 'Low',
+      priorityScore: 1,
+      expectedSla: '7 days',
       confidence: 0,
       reason: 'No complaint description was provided.',
     };
@@ -1039,7 +1027,7 @@ The confidence must reflect the actual clarity of the complaint.
 
   private analyzeSentiment(
     text: string
-  ): 'positive' | 'negative' | 'neutral' {
+  ): NLPAnalysis['sentiment'] {
     const positive = new Set([
       'good',
       'great',
@@ -1063,6 +1051,24 @@ The confidence must reflect the actual clarity of the complaint.
       'unsafe',
       'dangerous',
       'worst',
+      'wrong',
+      'incorrect',
+      'delayed',
+      'late',
+      'failed',
+      'failure',
+      'missing',
+      'stopped',
+      'outage',
+      'leaking',
+      'contaminated',
+      'overcharged',
+      'dirty',
+      'insufficient',
+      'shortage',
+      'unavailable',
+      'ignored',
+      'damaging',
     ]);
 
     const words = tokenize(text);
@@ -1075,11 +1081,12 @@ The confidence must reflect the actual clarity of the complaint.
         negative.has(word)
       ).length;
 
-    if (score > 0) return 'positive';
+    if (this.analyzeUrgency(text) >= 9) return 'Urgent';
+    if (score > 0) return 'Positive';
 
-    if (score < 0) return 'negative';
+    if (score < 0) return 'Negative';
 
-    return 'neutral';
+    return 'Neutral';
   }
 
   private analyzeUrgency(
@@ -1101,14 +1108,55 @@ The confidence must reflect the actual clarity of the complaint.
       fire: 10,
       'life threatening': 10,
       'life threatening situation': 10,
+      'electric shock': 10,
+      electrocution: 10,
+      'exposed live wire': 10,
+      'building collapse': 10,
+      'contaminated water': 9,
+      'unsafe water': 9,
       'not working': 6,
+      'not functioning': 6,
+      'not coming': 6,
+      'no water': 6,
+      'no electricity': 6,
+      'water supply stopped': 6,
+      'water supply has stopped': 6,
+      'water supply has been stopped': 6,
+      'water supply cut': 6,
+      'power outage': 6,
+      'power cut': 6,
+      'garbage not collected': 6,
+      'garbage has not been collected': 6,
+      'waste not collected': 6,
+      'waste has not been collected': 6,
+      'blocked drain': 7,
+      'overflowing drain': 7,
+      'sewage overflow': 8,
+      pothole: 4,
+      outage: 6,
+      stopped: 6,
       broken: 6,
       today: 6,
+      'for days': 5,
+      'for weeks': 7,
+      'for months': 8,
+      'since yesterday': 5,
+      'incorrect bill': 3,
+      'wrong bill': 3,
+      'overcharged': 3,
+      'incorrect amount': 3,
+      'amount is incorrect': 3,
+      'wrong amount': 3,
       asap: 8,
       death: 10,
       injured: 9,
       injury: 9,
       risk: 8,
+      'many households': 7,
+      'entire neighborhood': 7,
+      'whole ward': 7,
+      'affects children': 7,
+      'affects patients': 7,
     };
 
     let highest = 1;
@@ -1156,28 +1204,66 @@ The confidence must reflect the actual clarity of the complaint.
     );
   }
 
-  private calculatePriority(
-    urgency: number,
-    complexity: number,
-    sentiment: string
-  ): Priority {
-    const score =
-      urgency +
-      complexity +
-      (sentiment === 'negative' ? 1 : 0);
+}
 
-    if (score >= 13) {
-      return 'Critical';
-    }
+const PRIORITIES: Priority[] = ['Low', 'Medium', 'High', 'Critical'];
+const SENTIMENTS: NLPAnalysis['sentiment'][] = ['Positive', 'Neutral', 'Negative', 'Urgent'];
 
-    if (score >= 10) {
-      return 'High';
-    }
+function isPriority(value: unknown): value is Priority {
+  return typeof value === 'string' && PRIORITIES.includes(value as Priority);
+}
 
-    if (score >= 6) {
-      return 'Medium';
-    }
+function isSentiment(value: unknown): value is NLPAnalysis['sentiment'] {
+  return typeof value === 'string' && SENTIMENTS.includes(value as NLPAnalysis['sentiment']);
+}
 
-    return 'Low';
+function priorityFromScore(score: number): Priority {
+  if (score >= 76) return 'Critical';
+  if (score >= 51) return 'High';
+  if (score >= 26) return 'Medium';
+  return 'Low';
+}
+
+export function expectedSlaFromPriority(priority: Priority): string {
+  switch (priority) {
+    case 'Critical':
+      return '24 hours';
+    case 'High':
+      return '48 hours';
+    case 'Medium':
+      return '5 days';
+    case 'Low':
+      return '7 days';
   }
+}
+
+function localPriorityScore(
+  urgency: number,
+  complexity: number,
+  sentiment: NLPAnalysis['sentiment'],
+  text: string
+): number {
+  const normalized = normalize(text);
+  const prolonged =
+    /\b(?:for|since|over)\s+(?:\d+|several|many|a|an)\s+(?:hours?|days?|weeks?|months?)\b/.test(normalized) ||
+    containsTerm(normalized, 'for weeks') ||
+    containsTerm(normalized, 'for months');
+  const widespread = [
+    'many households',
+    'entire neighborhood',
+    'whole ward',
+    'affects children',
+    'affects patients',
+    'multiple streets',
+  ].some((term) => containsTerm(normalized, term));
+
+  const score =
+    15 +
+    urgency * 7 +
+    complexity * 2 +
+    (sentiment === 'Negative' ? 8 : 0) +
+    (sentiment === 'Urgent' ? 20 : 0) +
+    (prolonged ? 8 : 0) +
+    (widespread ? 8 : 0);
+  return Math.max(1, Math.min(100, Math.round(score)));
 }

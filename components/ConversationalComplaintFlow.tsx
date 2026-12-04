@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { motion } from 'framer-motion';
 import {
   ArrowLeft,
   Camera,
@@ -20,10 +21,20 @@ type Location = {
   address?: string;
 };
 
+export interface ComplaintAnalysis {
+  department: string;
+  category: string;
+  sentiment: 'Positive' | 'Neutral' | 'Negative' | 'Urgent';
+  keywords: string[];
+  priorityScore: number;
+  priority: 'Low' | 'Medium' | 'High' | 'Critical';
+  expectedSla: string;
+}
+
 interface Props {
   complaintType: ComplaintType;
   onCancel: () => void;
-  onSubmitted: (trackingId: string) => void;
+  onSubmitted: (trackingId: string, analysis: ComplaintAnalysis) => void;
 }
 
 const typeLabels: Record<ComplaintType, string> = {
@@ -73,11 +84,23 @@ export default function ConversationalComplaintFlow({
       | 'department'
       | 'category',
     value: string
-  ) =>
+  ) => {
+    if (key === 'description') {
+      lastAnalyzedDescriptionRef.current = '';
+      setForm((previous) => ({
+        ...previous,
+        description: value,
+        department: 'Other',
+        category: 'Other',
+      }));
+      return;
+    }
+
     setForm((previous) => ({
       ...previous,
       [key]: value,
     }));
+  };
 
   const asDataUrl = (blob: Blob) =>
     new Promise<string>((resolve, reject) => {
@@ -185,22 +208,20 @@ export default function ConversationalComplaintFlow({
         } catch (reason) {
           console.error('Reverse geocoding error:', reason);
 
-          /*
-           * Even if address lookup fails,
-           * keep the exact GPS coordinates.
-           */
+          const coordinateAddress =
+            `${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)}`;
           setForm((previous) => ({
             ...previous,
+            address: coordinateAddress,
             location: {
               latitude: coords.latitude,
               longitude: coords.longitude,
+              address: coordinateAddress,
             },
           }));
 
           setMessage(
-            `📍 GPS location added: ${coords.latitude.toFixed(
-              6
-            )}, ${coords.longitude.toFixed(6)}. Readable address could not be found.`
+            `GPS coordinates added as the location. You can still enter a street address if available.`
           );
         } finally {
           setBusy(false);
@@ -238,9 +259,11 @@ export default function ConversationalComplaintFlow({
     analysis: { department?: string; category?: string },
     text?: string
   ) => {
+    const analyzedDescription = text || form.description;
+    lastAnalyzedDescriptionRef.current = analyzedDescription.trim();
     setForm((previous) => ({
       ...previous,
-      description: text || previous.description,
+      description: analyzedDescription || previous.description,
       department: analysis.department || previous.department,
       category: analysis.category || previous.category,
     }));
@@ -315,14 +338,16 @@ export default function ConversationalComplaintFlow({
         throw new Error(data.error || 'Voice transcription failed');
       }
 
+      const analyzedDescription =
+        data.complaint.description ||
+        data.transcription.text ||
+        form.description;
+      lastAnalyzedDescriptionRef.current = analyzedDescription.trim();
       setForm((previous) => ({
         ...previous,
         audio: dataUrl,
         transcription: data.transcription.text || '',
-        description:
-          data.complaint.description ||
-          data.transcription.text ||
-          previous.description,
+        description: analyzedDescription || previous.description,
         department:
           data.complaint.department || previous.department,
         category:
@@ -422,11 +447,12 @@ export default function ConversationalComplaintFlow({
         throw new Error(data.error || 'Photo analysis failed');
       }
 
+      const analyzedDescription = form.description || data.description || '';
+      lastAnalyzedDescriptionRef.current = analyzedDescription.trim();
       setForm((previous) => ({
         ...previous,
         image: data.imageUrl,
-        description:
-          previous.description || data.description || '',
+        description: analyzedDescription || previous.description,
         department:
           data.analysis.department || previous.department,
         category:
@@ -500,9 +526,11 @@ export default function ConversationalComplaintFlow({
         body: JSON.stringify({
           ...form,
 
-          description:
-            form.description ||
-            'Complaint submitted with voice evidence.',
+          description: form.description.trim() || (
+            complaintType === 'photo'
+              ? 'Civic issue reported with photo evidence.'
+              : 'Complaint submitted with voice evidence.'
+          ),
 
           complaintType,
 
@@ -527,7 +555,7 @@ export default function ConversationalComplaintFlow({
         );
       }
 
-      onSubmitted(data.trackingId);
+      onSubmitted(data.trackingId, data.nlpAnalysis);
     } catch (reason) {
       setError(
         reason instanceof Error
@@ -541,8 +569,14 @@ export default function ConversationalComplaintFlow({
   };
 
   return (
-    <main className="max-w-4xl mx-auto px-4 py-10">
+    <motion.main
+      className="max-w-4xl mx-auto px-4 py-10"
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4 }}
+    >
       <button
+        type="button"
         onClick={onCancel}
         className="mb-6 inline-flex items-center gap-2 text-primary-600 hover:text-primary-700"
       >
@@ -550,9 +584,12 @@ export default function ConversationalComplaintFlow({
         Back to options
       </button>
 
-      <form
+      <motion.form
         onSubmit={submit}
-        className="rounded-2xl bg-white p-6 shadow-lg sm:p-8"
+        className="rounded-2xl border border-white/80 bg-white p-6 shadow-xl shadow-blue-900/5 dark:border-gray-800 dark:bg-gray-900 sm:p-8"
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, delay: 0.08 }}
       >
         <div className="mb-8 text-center">
           <h1 className="text-3xl font-bold text-gray-900">
@@ -652,7 +689,7 @@ export default function ConversationalComplaintFlow({
 
         {/* Voice */}
         {complaintType === 'voice' && (
-          <section className="mb-8 rounded-lg border bg-blue-50 p-5">
+          <section className="mb-8 rounded-lg border bg-blue-50 p-5 animate-fade-up">
             <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold text-gray-900">
               <Mic className="h-5 w-5" />
               Voice Recording *
@@ -704,7 +741,7 @@ export default function ConversationalComplaintFlow({
 
         {/* Photo */}
         {complaintType === 'photo' && (
-          <section className="mb-8 rounded-lg border bg-purple-50 p-5">
+          <section className="mb-8 rounded-lg border bg-purple-50 p-5 animate-fade-up">
             <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold text-gray-900">
               <Camera className="h-5 w-5" />
               Photo Evidence *
@@ -853,8 +890,8 @@ export default function ConversationalComplaintFlow({
             Submit Complaint
           </button>
         </div>
-      </form>
-    </main>
+      </motion.form>
+    </motion.main>
   );
 }
 

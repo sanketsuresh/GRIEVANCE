@@ -3,10 +3,11 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { motion } from 'framer-motion';
 
 export default function AdminLoginPage() {
   const [credentials, setCredentials] = useState({
-    username: '',
+    email: '',
     password: '',
   });
   const [isLoading, setIsLoading] = useState(false);
@@ -19,6 +20,11 @@ export default function AdminLoginPage() {
       ...prev,
       [name]: value
     }));
+  };
+
+  const fillDemoCredentials = () => {
+    setCredentials({ email: 'admin@grievancego.in', password: 'Admin@123' });
+    setError('');
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -51,8 +57,15 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary-50 to-blue-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-primary-50 via-white to-blue-100 px-4 py-12 dark:from-gray-950 dark:via-gray-950 dark:to-blue-950 sm:px-6 lg:px-8">
+      <div aria-hidden="true" className="pointer-events-none absolute -left-20 top-10 h-64 w-64 rounded-full bg-primary-300/20 blur-3xl animate-float" />
+      <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 -right-16 h-80 w-80 rounded-full bg-cyan-300/20 blur-3xl animate-float [animation-delay:2s]" />
+      <motion.div
+        className="relative w-full max-w-md space-y-8"
+        initial={{ opacity: 0, y: 22, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.5, ease: 'easeOut' }}
+      >
         <div className="text-center">
           <Link href="/" className="text-primary-600 hover:text-primary-700 mb-8 inline-block">
             <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -67,27 +80,36 @@ export default function AdminLoginPage() {
           </p>
         </div>
 
-        <div className="card">
+        <motion.div className="card border-white/80 shadow-2xl shadow-primary-900/10 dark:border-gray-800" whileHover={{ y: -3 }}>
           {error && (
-            <div className="bg-danger-50 border border-danger-200 text-danger-700 px-4 py-3 rounded-lg mb-6">
+            <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="bg-danger-50 border border-danger-200 text-danger-700 px-4 py-3 rounded-lg mb-6">
               {error}
-            </div>
+            </motion.div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-6">
+            <motion.button
+              type="button"
+              onClick={fillDemoCredentials}
+              className="w-full rounded-lg border border-primary-200 bg-primary-50 px-4 py-2 text-sm font-medium text-primary-700 transition-colors hover:bg-primary-100 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
+              whileHover={{ scale: 1.015 }}
+              whileTap={{ scale: 0.98 }}
+            >
+              Fill Demo Admin Credentials
+            </motion.button>
             <div>
-              <label htmlFor="username" className="block text-sm font-medium text-gray-700 mb-2">
-                Username
+              <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
+                Email
               </label>
               <input
-                id="username"
-                name="username"
-                type="text"
+                id="email"
+                name="email"
+                type="email"
                 required
-                value={credentials.username}
+                value={credentials.email}
                 onChange={handleInputChange}
                 className="form-input"
-                placeholder="Enter your username"
+                placeholder="admin@grievancego.in"
               />
             </div>
 
@@ -123,14 +145,14 @@ export default function AdminLoginPage() {
               ← Back to Home
             </Link>
           </div>
-        </div>
+        </motion.div>
 
         <div className="text-center">
           <p className="text-sm text-gray-600">
-            Demo Credentials: admin / admin123
+            Demo Credentials: admin@grievancego.in / Admin@123
           </p>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

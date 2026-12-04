@@ -18,6 +18,10 @@ export async function POST(request: NextRequest) {
         category: analysis.category || 'Other',
         department: analysis.suggestedDepartment || 'Other',
         priority: analysis.priority || 'Medium',
+        sentiment: analysis.sentiment,
+        keywords: analysis.keywords,
+        priorityScore: analysis.priorityScore,
+        expectedSla: analysis.expectedSla,
         confidence: analysis.confidence,
       }
     });

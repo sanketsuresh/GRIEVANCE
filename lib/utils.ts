@@ -1,9 +1,10 @@
 import { IComplaint } from '@/models/Complaint';
+import { randomInt } from 'crypto';
 
 export function generateTrackingId(): string {
-  const timestamp = Date.now().toString();
-  const random = Math.random().toString(36).substring(2, 8).toUpperCase();
-  return `GR${timestamp.slice(-6)}${random}`;
+  const year = new Date().getFullYear();
+  const sequence = randomInt(0, 10_000).toString().padStart(4, '0');
+  return `GRV-${year}-${sequence}`;
 }
 
 export function formatDate(date: Date): string {
@@ -58,15 +59,14 @@ export function getPriorityBadge(priority: string): string {
 }
 
 export const departments = [
-  'Education',
+  'Water Supply',
+  'Electricity',
+  'Roads & Public Works',
+  'Sanitation',
+  'Public Safety',
   'Healthcare',
-  'Transportation',
-  'Municipal Services',
-  'Police',
-  'Revenue',
-  'Agriculture',
-  'Environment',
-  'Other'
+  'Transport',
+  'General Civic Services',
 ];
 
 export const categories = [

@@ -1,120 +1,83 @@
-# 🚀 Vercel Deployment Guide
+# Vercel Deployment Guide
 
 ## Prerequisites
 
-1. **Vercel Account**: Sign up at [vercel.com](https://vercel.com)
-2. **GitHub Account**: Connect your repository to Vercel
-3. **MongoDB Atlas**: Set up a cloud MongoDB database
-4. **OpenAI API Key**: Get from [platform.openai.com](https://platform.openai.com)
-5. **Cloudinary Account**: Set up for image uploads
-6. **Email Service**: Configure SMTP for notifications
+1. A Vercel account and a Git repository containing this application
+2. A MongoDB Atlas cluster and database user
+3. Optional OpenAI, Cloudinary, and SMTP accounts for those integrations
 
-## Step 1: Prepare Your Repository
+## 1. Prepare the repository
 
-1. **Push your code to GitHub**:
-   ```bash
-   git add .
-   git commit -m "Prepare for Vercel deployment"
-   git push origin main
-   ```
+Use the folder containing this app's `package.json` as the Vercel **Root
+Directory**. Do not deploy an unrelated parent/home directory; use a repository
+containing only the application or point Vercel at the application folder.
 
-2. **Use Node.js 20 or newer**. The repository includes `.nvmrc` and an `engines`
-   field so Vercel selects a compatible Node.js version.
+The project already includes `.nvmrc`, a Node.js engine constraint, `vercel.json`,
+and the `build`, `start`, `test`, and `seed` npm scripts. Vercel should detect
+Next.js automatically. The configured build command is `npm run build`.
 
-3. **Do not commit secrets**. Copy `.env.example` to `.env.local` for local work;
-   set the real values in Vercel for production.
+## 2. Configure MongoDB Atlas
 
-## Step 2: Set Up MongoDB Atlas
+1. Create a cluster and database user in [MongoDB Atlas](https://cloud.mongodb.com).
+2. Copy the Atlas connection string and replace its username, password, and
+   database name. Percent-encode special characters in the username/password.
+3. Configure Atlas Network Access so the deployment can connect. Use the
+   narrowest network access option available for your deployment.
 
-1. Go to [MongoDB Atlas](https://cloud.mongodb.com)
-2. Create a new cluster
-3. Get your connection string
-4. Replace `<password>` with your database password
-5. Add your IP to the whitelist (or use 0.0.0.0/0 for all IPs)
+## 3. Configure environment variables
 
-## Step 3: Deploy to Vercel
+Add these in **Vercel → Project → Settings → Environment Variables**. Configure
+Production, Preview, and Development separately; use a separate Atlas database
+for previews when possible.
 
-### Option A: Deploy via Vercel Dashboard
+| Variable | Required | Purpose |
+|---|---|---|
+| `MONGODB_URI` | Yes | MongoDB Atlas connection string |
+| `JWT_SECRET` | Yes | Sign admin session tokens; generate a unique secret, e.g. `openssl rand -base64 32` |
+| `ADMIN_NAME` | For seed | Name for the seeded administrator |
+| `ADMIN_EMAIL` | For seed | Production admin login email |
+| `ADMIN_PASSWORD` | For seed | Unique password, at least 12 characters in production |
+| `OPENAI_API_KEY` | No | OpenAI NLP, image and chatbot features; local text rules are used when unavailable |
+| `OPENAI_BASE_URL` | No | OpenAI-compatible API endpoint |
+| `OPENAI_MODEL` | No | OpenAI model; defaults to `gpt-4o-mini` |
+| `CLOUDINARY_CLOUD_NAME` | No | Cloudinary image storage |
+| `CLOUDINARY_API_KEY` | No | Cloudinary image storage |
+| `CLOUDINARY_API_SECRET` | No | Cloudinary image storage |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | No | Complaint email notifications |
 
-1. **Connect Repository**:
-   - Go to [vercel.com/dashboard](https://vercel.com/dashboard)
-   - Click "New Project"
-   - Import your GitHub repository
-   - Select the repository
+Never commit `.env.local` or paste secret values into source files. `.gitignore`
+already excludes local environment files. `.env.example` contains placeholders
+for local setup and documentation only.
 
-2. **Configure Project**:
-   - Framework Preset: Next.js
-   - Root Directory: `./` (default)
-   - Build Command: `npm run build` (default)
-   - Output Directory: `.next` (default)
-   - Install Command: `npm install` (default)
+## 4. Seed the admin and demo records
 
-3. **Set Environment Variables** using the variable names in `.env.example`:
-   ```
-   MONGODB_URI
-   JWT_SECRET
-   OPENAI_API_KEY
-   OPENAI_CLASSIFIER_MODEL
-   CLOUDINARY_CLOUD_NAME
-   CLOUDINARY_API_KEY
-   CLOUDINARY_API_SECRET
-   SMTP_HOST
-   SMTP_PORT
-   SMTP_USER
-   SMTP_PASS
-   SMTP_FROM
-   ```
+The seed command is intentionally not part of the Vercel build. Set `MONGODB_URI`,
+`ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` in a private local `.env.local`
+pointing at the intended Atlas database, then run:
 
-   Set each variable for Production, Preview, and Development as appropriate.
-   Do not paste secrets into source files or commit `.env.local`.
+```bash
+NODE_ENV=production npm run seed
+```
 
-4. **Deploy**:
-   - Click "Deploy"
-   - Wait for build to complete
+This provisions the admin and eight example complaints. In production, the
+script requires an explicitly configured admin email and a password of at least
+12 characters; it never falls back to the public demo password. Running it again
+updates the configured admin password, so protect access to the Atlas URI and
+environment file. Setting `NODE_ENV=production` when seeding from your local
+machine ensures the production credential checks are applied.
 
-### Option B: Deploy via Vercel CLI
+For local development only, omitting the admin variables retains the demo
+account `admin@grievancego.in` / `Admin@123`.
 
-1. **Install Vercel CLI**:
-   ```bash
-   npm i -g vercel
-   ```
+## 5. Deploy and verify
 
-2. **Login to Vercel**:
-   ```bash
-   vercel login
-   ```
-
-3. **Deploy**:
-   ```bash
-   vercel --prod
-   ```
-
-4. **Set Environment Variables** (repeat for each variable in `.env.example`):
-   ```bash
-   vercel env add MONGODB_URI
-   vercel env add JWT_SECRET
-   vercel env add OPENAI_API_KEY
-   vercel env add CLOUDINARY_CLOUD_NAME
-   vercel env add CLOUDINARY_API_KEY
-   vercel env add CLOUDINARY_API_SECRET
-   vercel env add SMTP_HOST
-   vercel env add SMTP_PORT
-   vercel env add SMTP_USER
-   vercel env add SMTP_PASS
-   vercel env add SMTP_FROM
-   ```
-
-## Step 4: Post-Deployment Setup
-
-1. **Create Admin User**:
-   - Run the admin setup script against the production MongoDB database.
-   - Use a unique, strong administrator password; never deploy default credentials.
-
-2. **Test Features**:
-   - Test complaint filing
-   - Test voice recording (if API keys are set)
-   - Test image upload (if Cloudinary is configured)
-   - Test chatbot (if OpenAI API key is set)
+1. Import the Git repository into Vercel and set the application folder as its
+   Root Directory.
+2. Confirm the Next.js framework and `npm run build` settings.
+3. Add the environment variables above and deploy.
+4. Visit `/admin` and sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
+5. Test complaint submission, tracking, admin status/reply updates, and optional
+   OpenAI, Cloudinary, and SMTP integrations.
 
 ## Environment Variables Explained
 
@@ -122,8 +85,12 @@
 |----------|-------------|----------|
 | `MONGODB_URI` | MongoDB connection string | ✅ Yes |
 | `JWT_SECRET` | Secret for JWT tokens | ✅ Yes |
+| `ADMIN_NAME` | Name for the administrator created by `npm run seed` | For seed |
+| `ADMIN_EMAIL` | Admin login email; required for production seeding | For seed |
+| `ADMIN_PASSWORD` | Admin password; at least 12 characters for production seeding | For seed |
 | `OPENAI_API_KEY` | OpenAI API key for AI features | ❌ No (local fallback available) |
-| `OPENAI_CLASSIFIER_MODEL` | OpenAI model used for complaint routing | ❌ No (`gpt-5-mini` default) |
+| `OPENAI_MODEL` | OpenAI chat/completions model used for NLP and chatbot | ❌ No (`gpt-4o-mini` default) |
+| `OPENAI_BASE_URL` | Optional OpenAI-compatible API endpoint | ❌ No |
 | `CLOUDINARY_*` | Cloudinary credentials for photo uploads | ❌ No (photo upload unavailable) |
 | `SMTP_*` | Email server credentials | ❌ No (fallback available) |
 
@@ -134,7 +101,10 @@
 - Ensure TypeScript compilation passes locally
 - Check for any import errors
 
-### Runtime Errors
+### Admin login or runtime errors
+- Confirm an admin was seeded into the same Atlas database used by Vercel.
+- Confirm `ADMIN_EMAIL` and `ADMIN_PASSWORD` match the account created by `npm run seed`.
+- Confirm `JWT_SECRET` is set in the active Vercel environment and redeploy after changing it.
 - Verify environment variables are set correctly
 - Check MongoDB connection string
 - Ensure API keys are valid
@@ -146,9 +116,9 @@
 
 ## Security Notes
 
-1. **Change default admin password** after first login
+1. **Use unique admin credentials** and rotate them if shared or compromised
 2. **Use strong JWT_SECRET** in production
-3. **Restrict MongoDB access** to Vercel IPs
+3. **Restrict MongoDB network access** as narrowly as supported by your Atlas plan and deployment
 4. **Use environment variables** for all secrets
 5. **Enable HTTPS** (automatic with Vercel)
 

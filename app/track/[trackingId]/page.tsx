@@ -2,6 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { motion } from 'framer-motion';
+import { Check } from 'lucide-react';
 import { formatDate, getStatusBadge } from '../../../lib/utils';
 
 
@@ -20,6 +22,11 @@ interface Complaint {
   latitude?: number;
   longitude?: number;
   status: string;
+  sentiment?: string;
+  priorityLevel?: string;
+  priorityScore?: number;
+  expectedSla?: string;
+  keywords?: string[];
   dateFiled: string;
   reply?: string;
   adminReply?: string;
@@ -119,7 +126,12 @@ export default function TrackComplaintPage({ params }: { params: { trackingId: s
       </header>
 
       {/* Main Content */}
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+      <motion.main
+        className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16"
+        initial={{ opacity: 0, y: 18 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+      >
         <div className="card">
           {/* Tracking ID Header */}
           <div className="text-center mb-8">
@@ -200,18 +212,53 @@ export default function TrackComplaintPage({ params }: { params: { trackingId: s
             </div>
           </div>
 
-          <div className="mb-8">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Status Progress</h3>
-            <div className="flex flex-wrap gap-2">
-              {['Pending', 'In Progress', 'Resolved', 'Closed'].map((status, index) => {
-                const order = ['Pending', 'In Progress', 'Resolved', 'Closed'];
-                const activeIndex = order.indexOf(complaint.status);
-                const isActive = complaint.status === 'Escalated' ? index === 0 : index <= activeIndex;
-                return <span key={status} className={`rounded-full px-3 py-1 text-sm font-medium ${isActive ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-500'}`}>{status}</span>;
-              })}
-              {complaint.status === 'Escalated' && <span className="rounded-full bg-red-100 px-3 py-1 text-sm font-medium text-red-700">Escalated</span>}
-            </div>
-          </div>
+          <section className="mb-8" aria-label="Complaint status timeline">
+            <h3 className="mb-5 text-lg font-semibold text-gray-900">Status Timeline</h3>
+            <ol className="grid gap-4 sm:grid-cols-4">
+              {[
+                { label: 'Submitted', detail: formatDate(new Date(complaint.dateFiled)), reached: true },
+                { label: 'AI Routed to Department', detail: complaint.department || 'General Civic Services', reached: true },
+                {
+                  label: 'In Progress',
+                  detail: complaint.status === 'In Progress' || complaint.status === 'Resolved'
+                    ? `Current status: ${complaint.status}`
+                    : 'Awaiting department action',
+                  reached: ['In Progress', 'Resolved'].includes(complaint.status),
+                },
+                {
+                  label: 'Resolved',
+                  detail: complaint.status === 'Resolved' ? 'This complaint has been resolved.' : 'Resolution is pending.',
+                  reached: complaint.status === 'Resolved',
+                },
+              ].map((step, index) => (
+                <motion.li
+                  key={step.label}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.35, delay: index * 0.08 }}
+                  className="relative rounded-xl border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-800"
+                >
+                  <div className="flex items-center gap-2">
+                    <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${step.reached ? 'bg-primary-600 text-white' : 'bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300'}`}>
+                      {step.reached ? <Check className="h-4 w-4" aria-hidden="true" /> : index + 1}
+                    </span>
+                    <span className={`text-sm font-semibold ${step.reached ? 'text-gray-900' : 'text-gray-500'}`}>{step.label}</span>
+                  </div>
+                  <p className="mt-3 text-xs text-gray-600">{step.detail}</p>
+                </motion.li>
+              ))}
+            </ol>
+          </section>
+
+          <section className="mb-8 rounded-xl border border-gray-200 p-5 dark:border-gray-700">
+            <h3 className="text-lg font-semibold text-gray-900">AI Assessment</h3>
+            <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+              <div><dt className="text-gray-500">Priority</dt><dd className="font-medium text-gray-900">{complaint.priorityLevel || 'Not available'}{complaint.priorityScore ? ` · ${complaint.priorityScore}/100` : ''}</dd></div>
+              <div><dt className="text-gray-500">Sentiment</dt><dd className="font-medium text-gray-900">{complaint.sentiment || 'Not available'}</dd></div>
+              <div><dt className="text-gray-500">Expected SLA</dt><dd className="font-medium text-gray-900">{complaint.expectedSla || 'Not available'}</dd></div>
+              {complaint.keywords?.length ? <div className="sm:col-span-2"><dt className="text-gray-500">Keywords</dt><dd className="font-medium text-gray-900">{complaint.keywords.join(', ')}</dd></div> : null}
+            </dl>
+          </section>
 
           {/* Admin Reply */}
           {complaint.adminReply && (
@@ -233,7 +280,7 @@ export default function TrackComplaintPage({ params }: { params: { trackingId: s
             </Link>
           </div>
         </div>
-      </main>
+      </motion.main>
     </div>
   );
 }

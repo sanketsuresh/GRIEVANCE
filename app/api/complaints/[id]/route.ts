@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import Complaint from '@/models/Complaint';
 
+export const dynamic = 'force-dynamic';
+
 export async function PATCH(
   request: NextRequest,
   { params }: { params: { id: string } }
@@ -12,18 +14,28 @@ export async function PATCH(
     const { id } = params;
     const body = await request.json();
     const { status, adminReply } = body;
+    const hasAdminReply = Object.prototype.hasOwnProperty.call(body, 'adminReply');
 
-    // Validation
-    if (!status && !adminReply) {
+    if (!status && !hasAdminReply) {
       return NextResponse.json(
         { error: 'Status or admin reply is required' },
         { status: 400 }
       );
     }
+    if (hasAdminReply && typeof adminReply !== 'string') {
+      return NextResponse.json({ error: 'Admin reply must be a string' }, { status: 400 });
+    }
 
-    const updateData: any = {};
-    if (status) updateData.status = status;
-    if (adminReply) updateData.adminReply = adminReply;
+    const allowedStatuses = ['Pending', 'In Progress', 'Resolved'];
+    if (status && !allowedStatuses.includes(status)) {
+      return NextResponse.json({ error: 'Invalid complaint status' }, { status: 400 });
+    }
+
+    const updateData: Record<string, unknown> = {};
+    if (status) {
+      updateData.status = status;
+    }
+    if (hasAdminReply) updateData.adminReply = adminReply.trim();
     updateData.updatedAt = new Date();
 
     const complaint = await Complaint.findByIdAndUpdate(
@@ -44,7 +56,7 @@ export async function PATCH(
       message: 'Complaint updated successfully',
       complaint,
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error updating complaint:', error);
     return NextResponse.json(
       { error: 'Failed to update complaint' },
@@ -71,7 +83,7 @@ export async function GET(
     }
 
     return NextResponse.json({ complaint });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error fetching complaint:', error);
     return NextResponse.json(
       { error: 'Failed to fetch complaint' },

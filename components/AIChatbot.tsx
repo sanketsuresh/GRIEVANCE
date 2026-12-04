@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { MessageCircle, Send, X, Bot, User, Loader2, MapPin, Copy, Edit2, CheckCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Link from 'next/link';
@@ -55,6 +56,7 @@ export default function AIChatbot() {
   const [inputText, setInputText] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [trackingId, setTrackingId] = useState('');
+  const [chatSessionId] = useState(() => crypto.randomUUID());
   
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -146,9 +148,14 @@ export default function AIChatbot() {
             </div>
             <p className="text-sm">Please save this Complaint ID. You can use it to track the status of your complaint.</p>
             <button 
-              onClick={() => {
-                navigator.clipboard.writeText(data.trackingId);
-                toast.success('Complaint ID copied to clipboard!');
+              type="button"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(data.trackingId);
+                  toast.success('Complaint ID copied to clipboard!');
+                } catch {
+                  toast.error('Clipboard access is unavailable. Please copy the ID manually.');
+                }
               }}
               className="flex items-center justify-center w-full bg-white border border-gray-300 rounded px-3 py-2 text-sm hover:bg-gray-50 transition-colors"
             >
@@ -221,10 +228,14 @@ export default function AIChatbot() {
         const res = await fetch('/api/chatbot', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: msg, sessionId: 'temp_session' }),
+          body: JSON.stringify({ message: msg, sessionId: chatSessionId }),
         });
         const data = await res.json();
-        addBotMessage(data.response || 'I am focused on helping you file complaints. Click "File Complaint" to begin.');
+        addBotMessage(
+          res.ok
+            ? data.response
+            : data.error || 'The assistant is temporarily unavailable. Please try again.'
+        );
       } catch (err) {
         addBotMessage('I am currently operating as a complaint registration assistant. Click "File Complaint" to start.');
       } finally {
@@ -315,16 +326,32 @@ export default function AIChatbot() {
 
   return (
     <>
-      <button
+      <motion.button
+        type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="fixed bottom-6 right-6 z-50 bg-blue-600 hover:bg-blue-700 text-white p-4 rounded-full shadow-lg transition-all duration-200 hover:scale-110"
-        aria-label="Open chat"
+        className="fixed bottom-6 right-6 z-50 bg-blue-600 hover:bg-blue-700 text-white p-4 rounded-full shadow-lg transition-all duration-200"
+        aria-label={isOpen ? 'Close GrievanceGo assistant' : 'Open GrievanceGo assistant'}
+        aria-expanded={isOpen}
+        aria-controls="grievancego-chat-panel"
+        whileHover={{ scale: 1.08, rotate: isOpen ? 0 : 4 }}
+        whileTap={{ scale: 0.92 }}
+        animate={{ scale: isOpen ? 1 : [1, 1.04, 1] }}
+        transition={{ duration: 0.35, repeat: isOpen ? 0 : Infinity, repeatDelay: 5 }}
       >
         {isOpen ? <X size={24} /> : <MessageCircle size={24} />}
-      </button>
+      </motion.button>
 
+      <AnimatePresence>
       {isOpen && (
-        <div className="fixed bottom-24 right-6 z-40 w-96 max-h-[80vh] h-[600px] bg-white rounded-xl shadow-2xl border border-gray-200 flex flex-col overflow-hidden">
+        <motion.section
+          id="grievancego-chat-panel"
+          aria-label="GrievanceGo assistant"
+          className="fixed bottom-24 right-4 z-40 flex h-[min(600px,80vh)] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl sm:right-6 sm:w-96 dark:border-gray-700 dark:bg-gray-900"
+          initial={{ opacity: 0, y: 18, scale: 0.96 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: 14, scale: 0.96 }}
+          transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+        >
           {/* Header */}
           <div className="bg-blue-600 text-white p-4 flex items-center justify-between shrink-0">
             <div className="flex items-center">
@@ -336,7 +363,7 @@ export default function AIChatbot() {
                 </p>
               </div>
             </div>
-            <button onClick={() => setIsOpen(false)} className="text-white hover:text-blue-200 transition-colors">
+            <button type="button" onClick={() => setIsOpen(false)} aria-label="Close assistant" className="text-white hover:text-blue-200 transition-colors">
               <X size={20} />
             </button>
           </div>
@@ -356,7 +383,13 @@ export default function AIChatbot() {
           {/* Messages Area */}
           <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50">
             {messages.map((message) => (
-              <div key={message.id} className={`flex ${message.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
+              <motion.div
+                key={message.id}
+                initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ duration: 0.2 }}
+                className={`flex ${message.sender === 'user' ? 'justify-end' : 'justify-start'}`}
+              >
                 <div className={`max-w-[85%] p-3 rounded-2xl ${message.sender === 'user' ? 'bg-blue-600 text-white rounded-br-none' : 'bg-white border border-gray-200 text-gray-800 rounded-bl-none shadow-sm'}`}>
                   <div className="flex items-start">
                     {message.sender === 'bot' && <Bot size={16} className="mr-2 mt-1 shrink-0 text-blue-600" />}
@@ -368,13 +401,14 @@ export default function AIChatbot() {
                     </div>
                   </div>
                 </div>
-              </div>
+              </motion.div>
             ))}
 
             {/* Quick Action in Welcome */}
             {step === 'WELCOME' && !isLoading && (
               <div className="flex justify-start">
                 <button
+                  type="button"
                   onClick={handleStartComplaint}
                   className="bg-white border-2 border-blue-600 text-blue-600 hover:bg-blue-50 px-4 py-2 rounded-full text-sm font-medium transition-colors"
                 >
@@ -387,6 +421,7 @@ export default function AIChatbot() {
             {step === 'LOCATION' && !isLoading && (
               <div className="flex justify-start pl-6">
                 <button
+                  type="button"
                   onClick={handleLocation}
                   className="flex items-center bg-white border border-gray-300 hover:bg-gray-50 px-4 py-2 rounded-lg text-sm text-gray-700 transition-colors shadow-sm"
                 >
@@ -407,7 +442,7 @@ export default function AIChatbot() {
                       <span className="text-gray-500 text-xs block">Name</span>
                       <span className="font-medium">{complaintData.name}</span>
                     </div>
-                    <button onClick={() => handleEdit('NAME', 'Please enter your full name.')} className="text-blue-600 hover:text-blue-800 p-1"><Edit2 size={14}/></button>
+                    <button type="button" onClick={() => handleEdit('NAME', 'Please enter your full name.')} className="text-blue-600 hover:text-blue-800 p-1"><Edit2 size={14}/></button>
                   </div>
                   
                   <div className="flex justify-between items-start">
@@ -416,8 +451,8 @@ export default function AIChatbot() {
                       <span className="font-medium">{complaintData.email}<br/>{complaintData.phone}</span>
                     </div>
                     <div className="flex flex-col gap-1">
-                      <button onClick={() => handleEdit('EMAIL', 'Please enter your email address.')} className="text-blue-600 hover:text-blue-800 p-1"><Edit2 size={14}/></button>
-                      <button onClick={() => handleEdit('PHONE', 'Please enter your phone number.')} className="text-blue-600 hover:text-blue-800 p-1"><Edit2 size={14}/></button>
+                      <button type="button" onClick={() => handleEdit('EMAIL', 'Please enter your email address.')} className="text-blue-600 hover:text-blue-800 p-1"><Edit2 size={14}/></button>
+                      <button type="button" onClick={() => handleEdit('PHONE', 'Please enter your phone number.')} className="text-blue-600 hover:text-blue-800 p-1"><Edit2 size={14}/></button>
                     </div>
                   </div>
 
@@ -426,7 +461,7 @@ export default function AIChatbot() {
                       <span className="text-gray-500 text-xs block">Issue Description</span>
                       <span className="font-medium line-clamp-3">{complaintData.description}</span>
                     </div>
-                    <button onClick={() => handleEdit('ISSUE', 'Please describe the issue in detail.')} className="text-blue-600 hover:text-blue-800 p-1"><Edit2 size={14}/></button>
+                    <button type="button" onClick={() => handleEdit('ISSUE', 'Please describe the issue in detail.')} className="text-blue-600 hover:text-blue-800 p-1"><Edit2 size={14}/></button>
                   </div>
 
                   <div className="flex justify-between items-start">
@@ -435,8 +470,8 @@ export default function AIChatbot() {
                       <span className="font-medium">{complaintData.address}<br/>{complaintData.location}</span>
                     </div>
                     <div className="flex flex-col gap-1">
-                      <button onClick={() => handleEdit('ADDRESS', 'Please enter the address.')} className="text-blue-600 hover:text-blue-800 p-1"><Edit2 size={14}/></button>
-                      <button onClick={() => handleEdit('LOCATION', 'Please provide the location.')} className="text-blue-600 hover:text-blue-800 p-1"><Edit2 size={14}/></button>
+                      <button type="button" onClick={() => handleEdit('ADDRESS', 'Please enter the address.')} className="text-blue-600 hover:text-blue-800 p-1"><Edit2 size={14}/></button>
+                      <button type="button" onClick={() => handleEdit('LOCATION', 'Please provide the location.')} className="text-blue-600 hover:text-blue-800 p-1"><Edit2 size={14}/></button>
                     </div>
                   </div>
 
@@ -453,6 +488,7 @@ export default function AIChatbot() {
 
                 <div className="mt-5 pt-3 border-t">
                   <button
+                    type="button"
                     onClick={handleSubmitComplaint}
                     className="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-2.5 rounded-lg transition-colors shadow-sm"
                   >
@@ -489,8 +525,10 @@ export default function AIChatbot() {
                   disabled={isLoading}
                 />
                 <button
+                  type="button"
                   onClick={() => sendMessage(inputText)}
                   disabled={isLoading || !inputText.trim()}
+                  aria-label="Send message"
                   className="p-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-full disabled:opacity-50 disabled:cursor-not-allowed transition-colors shrink-0"
                 >
                   <Send size={18} />
@@ -498,8 +536,9 @@ export default function AIChatbot() {
               </div>
             </div>
           )}
-        </div>
+        </motion.section>
       )}
+      </AnimatePresence>
     </>
   );
 }

@@ -32,12 +32,11 @@ A cutting-edge, AI-powered grievance redressal portal built with Next.js, Tailwi
 
 ### 📧 **Automated Notifications**
 - **Email Notifications**: Professional HTML emails for all status updates
-- **Multi-stage Alerts**: Confirmation, updates, resolution, and escalation notifications
+- **Multi-stage Alerts**: Confirmation, status updates, and resolution notifications
 - **Customizable Templates**: Beautiful, responsive email templates
 - **SMTP Integration**: Support for Gmail, Outlook, and custom SMTP servers
 
 ### 🔄 **Enhanced Workflow**
-- **Escalation System**: Automatic escalation for urgent or complex issues
 - **Priority Management**: Four-level priority system (Low, Medium, High, Critical)
 - **Response Time Tracking**: Monitor and optimize response times
 - **Satisfaction Surveys**: Collect feedback after resolution
@@ -72,16 +71,21 @@ npm install
 ```
 
 ### **2. Environment Setup**
-Create `.env.local`:
+Copy `.env.example` to `.env.local` and set your local values:
 ```env
 # Database
 MONGODB_URI=mongodb://127.0.0.1:27017/cpgrams
 
 # Authentication
-JWT_SECRET=your-super-secret-jwt-key
+JWT_SECRET=replace-with-a-long-random-secret
+ADMIN_NAME=Local Demo Admin
+ADMIN_EMAIL=admin@grievancego.in
+ADMIN_PASSWORD=Admin@123
 
 # OpenAI (for chatbot)
 OPENAI_API_KEY=your-openai-api-key
+OPENAI_BASE_URL=
+OPENAI_MODEL=gpt-4o-mini
 
 # Cloudinary (for file uploads)
 CLOUDINARY_CLOUD_NAME=your-cloud-name
@@ -96,14 +100,19 @@ SMTP_PASS=your-app-password
 SMTP_FROM=Grievance Portal <noreply@grievance-portal.com>
 ```
 
-### **3. Setup Database**
+### **3. Seed Demo Data**
 ```bash
-# Start MongoDB
-mongod
-
-# Create admin user
-node scripts/setup-admin.js
+npm run seed
 ```
+
+The seed command creates a demo admin account and eight example complaints.
+The demo credentials are development-only. For production, set `ADMIN_NAME`,
+`ADMIN_EMAIL`, and a unique `ADMIN_PASSWORD` of at least 12 characters in a
+private environment file, then run `npm run seed` against the deployment
+database. The production seed script does not use demo credential defaults.
+For production seeding from a local machine, use `NODE_ENV=production npm run seed`
+so the script enforces the production password requirements. See
+[DEPLOYMENT.md](./DEPLOYMENT.md) for the full procedure.
 
 ### **4. Run Development Server**
 ```bash
@@ -130,6 +139,7 @@ npm run dev
 
 ### **Authentication**
 - `POST /api/auth/login` - Admin authentication
+- `POST /api/auth/logout` - Clear the admin session cookie
 
 ## 🎯 **Advanced Features Usage**
 
@@ -227,14 +237,14 @@ private generateCustomEmail(notification: ComplaintNotification): string {
 ## 🚀 **Deployment**
 
 ### **Vercel (Recommended)**
-```bash
-vercel --prod
-```
+Follow [DEPLOYMENT.md](./DEPLOYMENT.md) for the Vercel setup, required environment
+variables, production admin provisioning, and post-deployment checks.
 
 ### **Environment Variables for Production**
 Set these in your deployment platform:
 - `MONGODB_URI` - Your MongoDB connection string
 - `JWT_SECRET` - Strong random string
+- `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` - Provision the production admin with `npm run seed`
 - `OPENAI_API_KEY` - OpenAI API key
 - `CLOUDINARY_*` - Cloudinary credentials
 - `SMTP_*` - Email server credentials
@@ -278,7 +288,11 @@ This project is open source and available under the [MIT License](LICENSE).
 
 ### 🏠 Public Portal
 - **Complaint Submission**: Easy-to-use form for citizens to submit grievances
+- **Live AI Preview**: Preview department, category, sentiment, keywords, priority, and expected SLA before filing
+- **Submission Receipt**: Copy the tracking ID and continue directly to complaint tracking
 - **Complaint Tracking**: Real-time status tracking using unique tracking IDs
+- **Status Timeline**: Follow submission, AI routing, department action, and resolution with official replies
+- **Theme Preferences**: Persistent light and dark modes, with system preference used on first visit
 - **Responsive Design**: Mobile-friendly interface built with Tailwind CSS
 
 ### 🔐 Admin Dashboard
@@ -287,6 +301,8 @@ This project is open source and available under the [MIT License](LICENSE).
 - **Status Updates**: Change complaint status (Pending/In Progress/Resolved)
 - **Official Replies**: Add administrative responses to complaints
 - **Advanced Filtering**: Filter by department, category, and status
+- **Analytics Charts**: Review department, priority, and status distributions
+- **CSV Export**: Download all complaints matching the selected filters
 
 ### 🗄️ Backend Features
 - **RESTful API**: Complete API endpoints for all operations
@@ -301,11 +317,11 @@ This project is open source and available under the [MIT License](LICENSE).
 - **Backend**: Next.js API Routes
 - **Database**: MongoDB with Mongoose
 - **Authentication**: JWT with bcrypt
-- **Deployment**: Ready for Vercel/Netlify
+- **Deployment**: Vercel (frontend and API routes deploy together)
 
 ## Prerequisites
 
-- Node.js 18+ 
+- Node.js 20.9+
 - MongoDB 4.4+
 - npm or yarn
 
@@ -327,20 +343,24 @@ This project is open source and available under the [MIT License](LICENSE).
    - Or use MongoDB Atlas (cloud service)
    - Create database: `cpgrams`
 
-4. **Environment Variables** (optional)
+4. **Environment Variables**
    Create `.env.local` file:
    ```env
    MONGODB_URI=mongodb://127.0.0.1:27017/cpgrams
-   JWT_SECRET=your-secret-key-here
+   JWT_SECRET=replace-with-a-long-random-secret
    ```
+   `MONGODB_URI` and `JWT_SECRET` are required. For Vercel, configure them in
+   the project settings instead of committing secrets.
 
-5. **Set up admin user**
+5. **Seed demo data**
    ```bash
-   node scripts/setup-admin.js
+   npm run seed
    ```
-   This creates default admin credentials:
-   - Username: `admin`
-   - Password: `admin123`
+   In development, this creates the demo admin (`admin@grievancego.in` /
+   `Admin@123`) and eight sample complaints. For production, configure
+   `ADMIN_NAME`, `ADMIN_EMAIL`, and a unique password of at least 12 characters,
+   then run `NODE_ENV=production npm run seed` against the production database.
+   Never use the demo account in production.
 
 6. **Run the development server**
    ```bash
@@ -395,26 +415,32 @@ This project is open source and available under the [MIT License](LICENSE).
 ### Complaint Model
 ```typescript
 {
-  trackingId: string,      // Auto-generated unique ID
-  name: string,            // Complainant name
-  email: string,           // Complainant email
-  department: string,      // Department concerned
-  category: string,        // Complaint category
-  description: string,     // Detailed description
-  status: string,          // Pending/In Progress/Resolved
-  dateFiled: Date,         // Submission date
-  adminReply?: string,     // Official response
-  updatedAt: Date          // Last update timestamp
+  trackingId: string,      // Unique GRV-YYYY-NNNN identifier
+  citizenName: string,
+  email: string,
+  title: string,
+  description: string,
+  location: string,
+  category: string,
+  sentiment: 'Positive' | 'Neutral' | 'Negative' | 'Urgent',
+  keywords: string[],
+  priorityScore: number,   // 1-100
+  priorityLevel: 'Low' | 'Medium' | 'High' | 'Critical',
+  status: 'Pending' | 'In Progress' | 'Resolved',
+  createdAt: Date,
+  updatedAt: Date
 }
 ```
 
 ### Admin Model
 ```typescript
 {
-  username: string,        // Admin username
-  password: string,        // Hashed password
-  email: string,          // Admin email
-  createdAt: Date         // Account creation date
+  name: string,
+  email: string,           // Unique
+  passwordHash: string,
+  role: string,
+  createdAt: Date,
+  updatedAt: Date
 }
 ```
 
@@ -435,9 +461,10 @@ grievance-redressal-portal/
 │   └── utils.ts           # Helper functions
 ├── models/                # Database models
 │   ├── Complaint.ts       # Complaint schema
-│   └── Admin.ts           # Admin schema
+│   ├── Admin.ts           # Backward-compatible model export
+│   └── AdminUser.ts       # Admin user schema
 ├── scripts/               # Setup scripts
-│   └── setup-admin.js     # Admin user creation
+│   └── setup-admin.js     # Admin and complaint seeding
 ├── package.json           # Dependencies
 ├── tailwind.config.js     # Tailwind configuration
 └── README.md              # This file
@@ -473,15 +500,9 @@ export const categories = [
 ## Deployment
 
 ### Vercel (Recommended)
-1. Push code to GitHub
-2. Connect repository to Vercel
-3. Set environment variables
-4. Deploy automatically
-
-### Other Platforms
-- **Netlify**: Use `npm run build` and deploy `out` folder
-- **Docker**: Create Dockerfile for containerized deployment
-- **Self-hosted**: Use `npm run build` and `npm start`
+See [DEPLOYMENT.md](./DEPLOYMENT.md) for the step-by-step guide. The Next.js
+frontend and API routes deploy together; configure `MONGODB_URI` and `JWT_SECRET`
+in Vercel, then seed an admin using production `ADMIN_*` credentials.
 
 ## Security Features
 
@@ -518,7 +539,6 @@ For issues and questions:
 - [ ] Mobile app
 - [ ] Multi-language support
 - [ ] SMS notifications
-- [ ] Escalation system
 
 ---
 
